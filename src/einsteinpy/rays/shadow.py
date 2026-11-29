@@ -29,15 +29,12 @@ class Shadow:
         # root equation is real.
         r_ph = 3 * self.mass.value
         for i in self.b:
-            f_ph = np.real(self._root_equation(r_ph, i))
-            if f_ph > 1e-12 * i:
+            # A ray with b < b_crit has no turning point and is captured
+            if np.real(self._root_equation(r_ph, i)) > 0:
                 continue
-            if f_ph >= 0:
-                root = r_ph
-            else:
-                root = brentq(
-                    lambda r, b: np.real(self._root_equation(r, b)), r_ph, i, args=(i,)
-                )
+            root = brentq(
+                lambda r, b: np.real(self._root_equation(r, b)), r_ph, i, args=(i,)
+            )
             self.bfin.append(i)
             self.z.append([i, root])
         self.z = np.array(self.z)  # type: ignore[assignment]

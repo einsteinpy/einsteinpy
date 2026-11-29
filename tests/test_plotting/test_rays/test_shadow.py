@@ -1,8 +1,10 @@
 from unittest import mock
 
+import numpy as np
 import pytest
 from astropy import units as u
 from matplotlib import pyplot as plt
+from numpy.testing import assert_allclose
 
 from einsteinpy.plotting import ShadowPlotter
 from einsteinpy.rays import Shadow
@@ -43,3 +45,11 @@ def test_shadow_keeps_every_ray(mass):
     for b, r in shadow.z:
         assert r > 3 * m
         assert abs(r / (1 - 2 * m / r) ** 0.5 - b) < 1e-6 * b
+
+
+def test_shadow_skips_captured_rays():
+    # b_crit = 3 sqrt(3) M is about 52 for M = 10, so every impact parameter
+    # up to the field of view of 30 is captured, except b_crit itself
+    shadow = Shadow(mass=10 * u.kg, fov=30 * u.km, n_rays=20)
+    assert len(shadow.bfin) == 1
+    assert_allclose(shadow.z[0], [3 * np.sqrt(3) * 10, 30], rtol=1e-6)
