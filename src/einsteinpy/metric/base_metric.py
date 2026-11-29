@@ -93,9 +93,9 @@ class BaseMetric:
         """
         self.name = name
         self.coords = coords
-        self.M = M
-        self.a = a
-        self.Q = Q
+        self.M = M.to(u.kg)
+        self.a = a.to(u.one)
+        self.Q = Q.to(u.C)
         self.metric_cov = metric_cov
         self.christoffels = christoffels
         self.f_vec = f_vec
@@ -103,7 +103,7 @@ class BaseMetric:
         # Need physical checks for `perturbation`
         # Expert opinion needed - Gauge Fixing
 
-        self.sch_rad = self.schwarzschild_radius(M)
+        self.sch_rad = self.schwarzschild_radius(self.M)
 
     def __str__(self):
         return f"(\n\
