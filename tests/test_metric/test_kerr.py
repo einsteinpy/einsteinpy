@@ -92,3 +92,34 @@ def test_f_vec_bl_kerr():
 
     assert isinstance(f_vec, np.ndarray)
     assert_allclose(f_vec_expected, f_vec, rtol=1e-8)
+
+
+@pytest.mark.parametrize("a", [0.5, 0.99])
+@pytest.mark.parametrize("r, theta", [(2000.0, 1.0), (10000.0, np.pi / 3)])
+def test_dg_dx_bl_matches_difference_quotient(r, theta, a):
+    """
+    Compares the analytic derivatives of the metric with a fourth order
+    central difference of ``metric_covariant``
+
+    """
+
+    class BL:
+        system = "BoyerLindquist"
+
+    mk = Kerr(coords=BL(), M=1e30 * u.kg, a=a * u.one)
+    x_vec = np.array([0.0, r, theta, 0.0])
+    dgdx = mk._dg_dx_bl(x_vec)
+
+    for k in (1, 2):
+        h = 1e-4 * x_vec[k]
+        e = np.zeros(4)
+        e[k] = h
+
+        def g(s):
+            return mk.metric_covariant(x_vec + s * e)
+
+        fd = (-g(2) + 8 * g(1) - 8 * g(-1) + g(-2)) / (12 * h)
+        # Entries differ by many orders of magnitude, so compare each one
+        # with its own size
+        tol = 1e-6 * np.abs(fd) + 1e-12 * np.abs(fd).max()
+        assert np.all(np.abs(dgdx[k] - fd) <= tol)
