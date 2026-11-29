@@ -49,7 +49,7 @@ class KerrNewman(BaseMetric):
             christoffels=self._christoffels,
             f_vec=self._f_vec,
         )
-        self.q = q
+        self.q = q.to(u.C / u.kg)
         # Precomputed list of tuples, containing indices \
         # of non-zero Christoffel Symbols for Kerr-Newman Metric \
         # in Boyer-Lindquist Coordinates
