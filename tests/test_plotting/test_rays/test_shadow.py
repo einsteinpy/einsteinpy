@@ -33,3 +33,13 @@ def test_plot_calls_plt_plot(mock_patch, dummy_data):
         mock.call(cl.shadow.fb2, cl.shadow.intensity, "r"),
     ]
     assert mock_patch.call_args_list == expected
+
+
+@pytest.mark.parametrize("mass", [1 * u.kg, 5 * u.kg])
+def test_shadow_keeps_every_ray(mass):
+    shadow = Shadow(mass=mass, fov=30 * u.km, n_rays=20)
+    assert len(shadow.bfin) == 20
+    m = mass.value
+    for b, r in shadow.z:
+        assert r > 3 * m
+        assert abs(r / (1 - 2 * m / r) ** 0.5 - b) < 1e-6 * b
