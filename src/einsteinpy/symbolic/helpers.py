@@ -152,9 +152,8 @@ class TransformationMatrix(ImmutableDenseNDimArray):
             For example, ``[r*cos(theta), r*sin(theta)]``.
 
         """
-        tmp_array = derive_by_array(new2old, new_coords)
-        tmp_array = sympy_to_np_array(tmp_array)
-        derivative_array = np.reciprocal(tmp_array)
+        jacobian = sympy.Matrix(derive_by_array(new2old, new_coords).tolist())
+        derivative_array = ImmutableDenseNDimArray(sympy.simplify(jacobian.inv()))
         return cls(
             derivative_array,
             old_coords,
@@ -181,9 +180,8 @@ class TransformationMatrix(ImmutableDenseNDimArray):
         if self._inv is not None:
             return self._inv
 
-        tmp_array = sympy_to_np_array(self)
-        tmp_array = np.reciprocal(tmp_array)
-        self._inv = ImmutableDenseNDimArray(tmp_array)
+        matrix = sympy.Matrix(self.tolist())
+        self._inv = ImmutableDenseNDimArray(sympy.simplify(matrix.inv()))
         return self._inv
 
 
