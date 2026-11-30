@@ -190,6 +190,16 @@ def test_tensorproduct_ValueError():
     tensor_product(obj1, obj2, 0, 1)
 
 
+@pytest.mark.parametrize("i, j", [(0, None), (1, None), (None, 0), (None, 1)])
+def test_tensor_product_needs_both_indices(i, j):
+    x, y = symbols("x y")
+    test_list = [[x, y], [y, x]]
+    obj1 = BaseRelativityTensor(test_list, syms=[x, y], config="ul")
+    obj2 = BaseRelativityTensor(test_list, syms=[x, y], config="ul")
+    with pytest.raises(ValueError, match="Both i and j"):
+        tensor_product(obj1, obj2, i, j)
+
+
 def test_subs_single():
     # replacing only schwarzschild radius(a) with 0
     T = schwarzschild_tensor()
