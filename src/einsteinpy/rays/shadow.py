@@ -4,7 +4,7 @@ import numpy as np
 from astropy import units as u
 from scipy.integrate import fixed_quad
 from scipy.interpolate import interp1d
-from scipy.optimize import newton
+from scipy.optimize import brentq
 
 
 class Shadow:
@@ -24,11 +24,19 @@ class Shadow:
         self.b = self._compute_B()
         self.z = list()
         self.bfin = list()
+        # The turning point lies between the photon sphere at 3M and b.
+        # Bracketing it keeps the search outside the horizon, where the
+        # root equation is real.
+        r_ph = 3 * self.mass.value
         for i in self.b:
-            root = newton(self._root_equation, 0.1, args=(i,))
-            if np.isreal(root):
-                self.bfin.append(i)
-                self.z.append([i, np.real(root)])
+            # A ray with b < b_crit has no turning point and is captured
+            if np.real(self._root_equation(r_ph, i)) > 0:
+                continue
+            root = brentq(
+                lambda r, b: np.real(self._root_equation(r, b)), r_ph, i, args=(i,)
+            )
+            self.bfin.append(i)
+            self.z.append([i, root])
         self.z = np.array(self.z)  # type: ignore[assignment]
         self.k0 = self._intensity()
         self.k1 = self._intensity_from_event_horizon()
