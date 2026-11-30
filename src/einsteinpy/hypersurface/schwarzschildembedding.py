@@ -59,10 +59,9 @@ class SchwarzschildEmbedding:
             gradient of Z w.r.t r at the point r (passed as argument)
 
         """
-        R = r / np.sqrt(1 - (2 * self.M.value / r))
         num_one = 1 - (3 * self.M.value / r)
         num_two = np.sqrt(
-            ((4 * self.M.value * r - 9 * self.M.value * self.M.value) * R)
+            (4 * self.M.value * r - 9 * self.M.value * self.M.value)
             / (r - 3 * self.M.value) ** 2
         )
         deno = np.sqrt(1 - (2 * self.M.value / r)) ** 3
