@@ -18,6 +18,7 @@ CHANGES
 - [#726]: The Boyer-Lindquist CoordinateError names the coordinate system, and StressEnergyMomentumTensor.change_config returns a StressEnergyMomentumTensor
 - [#727]: Added ``array()`` to ``Tensor`` / ``BaseRelativityTensor`` and deprecated ``ChristoffelSymbols.tensor()`` (to be removed in 0.6.0)
 - [#721]: tensor_product raises a ValueError when only one of i and j is given
+- [#722]: tensor_product accepts negative indices and raises an IndexError for indices out of range
 
 0.5.0 - 2026-10-21
 -----
