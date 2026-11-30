@@ -74,9 +74,9 @@ def tensor_product(tensor1, tensor2, i=None, j=None):
     tensor1 : ~einsteinpy.symbolic.BaseRelativityTensor
     tensor2 : ~einsteinpy.symbolic.BaseRelativityTensor
     i : int, optional
-        contract ``i``th index of ``tensor1``
+        contract ``i``th index of ``tensor1``. Negative values count from the end
     j : int, optional
-        contract ``j``th index of ``tensor2``
+        contract ``j``th index of ``tensor2``. Negative values count from the end
 
 
     Returns
@@ -87,13 +87,21 @@ def tensor_product(tensor1, tensor2, i=None, j=None):
     Raises
     ------
     ValueError
-        Raised when ``i`` and ``j`` both indicate 'u' or 'l' indices
+        Raised when ``i`` and ``j`` both indicate 'u' or 'l' indices,
+        or when only one of ``i`` and ``j`` is given
     """
     product = tensorproduct(tensor1.arr, tensor2.arr)
 
-    if (i or j) is None:
+    if i is None and j is None:
         newconfig = tensor1.config + tensor2.config
+    elif i is None or j is None:
+        raise ValueError("Both i and j are needed to contract an index")
     else:
+        n1, n2 = len(tensor1.config), len(tensor2.config)
+        if not (-n1 <= i < n1 and -n2 <= j < n2):
+            raise IndexError("i or j is out of range for the given tensors")
+        # sympy's tensorcontraction does not accept negative axes
+        i, j = i % n1, j % n2
         if tensor1.config[i] == tensor2.config[j]:
             raise ValueError(
                 "Index summation not allowed between %s and %s indices"

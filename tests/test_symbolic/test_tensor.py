@@ -96,6 +96,26 @@ def test_tensor_product():
     assert obj5.config == "llul"
 
 
+
+@pytest.mark.parametrize("i, j", [(-1, 0), (0, -2), (-1, -2)])
+def test_tensor_product_negative_indices(i, j):
+    x, y = symbols("x y")
+    v = BaseRelativityTensor([1, 2], syms=[x, y], config="u")
+    m = BaseRelativityTensor([[x, y], [y, 1]], syms=[x, y], config="lu")
+    expected = tensor_product(v, m, 0, 0)
+    obj = tensor_product(v, m, i, j)
+    assert obj.config == expected.config == "u"
+    assert obj.tensor() == expected.tensor()
+
+
+@pytest.mark.parametrize("i, j", [(1, 0), (-2, 0), (0, 2), (0, -3)])
+def test_tensor_product_index_out_of_range(i, j):
+    x, y = symbols("x y")
+    v = BaseRelativityTensor([1, 2], syms=[x, y], config="u")
+    m = BaseRelativityTensor([[x, y], [y, 1]], syms=[x, y], config="lu")
+    with pytest.raises(IndexError):
+        tensor_product(v, m, i, j)
+
 def test_Tensor():
     x, y, z = symbols("x y z")
     test_list = [[[x, y], [y, sin(2 * z) - 2 * sin(z) * cos(z)]], [[z ** 2, x], [y, z]]]
@@ -188,6 +208,16 @@ def test_tensorproduct_ValueError():
     obj2 = BaseRelativityTensor(test_list, syms=[x, y], config="ul")
     # contract along 'l' and 'l'
     tensor_product(obj1, obj2, 0, 1)
+
+
+@pytest.mark.parametrize("i, j", [(0, None), (1, None), (None, 0), (None, 1)])
+def test_tensor_product_needs_both_indices(i, j):
+    x, y = symbols("x y")
+    test_list = [[x, y], [y, x]]
+    obj1 = BaseRelativityTensor(test_list, syms=[x, y], config="ul")
+    obj2 = BaseRelativityTensor(test_list, syms=[x, y], config="ul")
+    with pytest.raises(ValueError, match="Both i and j"):
+        tensor_product(obj1, obj2, i, j)
 
 
 def test_subs_single():
