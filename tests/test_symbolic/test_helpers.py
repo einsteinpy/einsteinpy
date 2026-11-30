@@ -4,7 +4,7 @@ from sympy import Array, ImmutableDenseNDimArray, cos, sin, symbols
 from sympy.abc import p, q, x, y
 
 from einsteinpy.symbolic import TransformationMatrix, simplify_sympy_array
-from einsteinpy.symbolic.helpers import _change_name
+from einsteinpy.symbolic.helpers import _change_name, sympy_to_np_array
 
 # tests for TransformationMatrix
 
@@ -85,3 +85,11 @@ def test_TransformationMatrix_is_the_inverse_jacobian():
 
     ident = TransformationMatrix.from_new2old([x, y], [u, v], [u, v])
     assert ident.tolist() == [[1, 0], [0, 1]]
+
+
+def test_sympy_to_np_array():
+    arr = Array([[p, q], [x, y]])
+    out = sympy_to_np_array(arr)
+    assert isinstance(out, np.ndarray)
+    assert out.shape == (2, 2)
+    assert out.tolist() == [[p, q], [x, y]]
