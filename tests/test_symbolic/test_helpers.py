@@ -33,7 +33,8 @@ def cart2sph_matrix():
 def test_TransformationMatrix_classmethod_new2old(cart2sph_matrix):
     obj = cart2sph_matrix
 
-    cmp_array = Array([[1 / cos(q), 1 / sin(q)], [-1 / (p * sin(q)), 1 / (p * cos(q))]])
+    # Inverse of the Jacobian [[cos(q), sin(q)], [-p*sin(q), p*cos(q)]]
+    cmp_array = Array([[cos(q), -sin(q) / p], [sin(q), cos(q) / p]])
     zero_array = Array(np.zeros(shape=cmp_array.shape, dtype=int))
 
     assert simplify_sympy_array(cmp_array - obj) == zero_array
@@ -73,3 +74,14 @@ def test_TransformationMatrix_variables_are_not_None(cart2sph_matrix):
 def test_change_name(curr_name, context, expected):
     altered_name = _change_name(curr_name, context)
     assert altered_name == expected
+
+
+def test_TransformationMatrix_is_the_inverse_jacobian():
+    u, v = symbols("u v")
+    obj = TransformationMatrix.from_new2old([x, y], [u, v], [2 * u + v, u + v])
+    # The Jacobian [[2, 1], [1, 1]] has the inverse [[1, -1], [-1, 2]]
+    assert obj.tolist() == [[1, -1], [-1, 2]]
+    assert obj.inv().tolist() == [[2, 1], [1, 1]]
+
+    ident = TransformationMatrix.from_new2old([x, y], [u, v], [u, v])
+    assert ident.tolist() == [[1, 0], [0, 1]]
