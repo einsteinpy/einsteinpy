@@ -105,13 +105,14 @@ def test_DualNumber4():
     x = DualNumber(0.0, 2.0)
     y = DualNumber(0.0, 4.0)
 
+    # 0 / 0: the value is the l'Hopital limit, the derivative is undetermined
     truediv_ = x / y
-    assert_allclose([truediv_.val, truediv_.deriv], [0.5, 0.0], atol=1e-8, rtol=1e-8)
+    assert_allclose(truediv_.val, 0.5, atol=1e-8, rtol=1e-8)
+    assert np.isnan(truediv_.deriv)
 
     rtruediv1_ = x.__rtruediv__(y)
-    assert_allclose(
-        [rtruediv1_.val, rtruediv1_.deriv], [2.0, 0.0], atol=1e-8, rtol=1e-8
-    )
+    assert_allclose(rtruediv1_.val, 2.0, atol=1e-8, rtol=1e-8)
+    assert np.isnan(rtruediv1_.deriv)
 
 
 def test_DualNumber5():
@@ -249,3 +250,44 @@ def test_ValueError2():
             indices=(2, 2),
             wrt=10,
         )
+
+
+def test_zero_over_zero_derivative_is_not_silently_zero():
+    # x * x / x is x, whose derivative is 1, but x * x and 0 look the same to a
+    # dual number at 0, so the derivative cannot be recovered
+    x = DualNumber(0.0, 1.0)
+    assert np.isnan((x * x / x).deriv)
+
+
+def test_division_by_a_large_value():
+    x = DualNumber(1e200, 1.0)
+    q = x / x
+    assert_allclose([q.val, q.deriv], [1.0, 0.0])
+    q = DualNumber(3.0, 2.0) / DualNumber(1e200, 1e190)
+    assert_allclose([q.val, q.deriv], [3e-200, 2e-200 - 3e-210])
+
+
+@pytest.mark.parametrize("val", [0.0, 2.0])
+def test_power_zero(val):
+    y = DualNumber(val, 1.0) ** 0
+    assert (y.val, y.deriv) == (1.0, 0.0)
+
+
+def test_equality_with_other_types_and_hash():
+    x = DualNumber(1.0, 0.0)
+    assert (x == 1) is False
+    assert (x == None) is False  # noqa: E711
+    assert x != "a"
+    assert x == DualNumber(1.0, 0.0)
+    assert len({x, DualNumber(1.0, 0.0), DualNumber(1.0, 2.0)}) == 2
+
+
+def test_jacobian_g_diagonal_near_the_float_limit():
+    def g(q):
+        m = np.full((4, 4), q[1], dtype=object)
+        m[0, 0] = q[1] * 1e308
+        return m
+
+    J = _jacobian_g(g, (), [0.0, 1.0, 0.0, 0.0], 1)
+    assert np.all(np.isfinite(J))
+    assert_allclose(J[0, 0], 1e308)
