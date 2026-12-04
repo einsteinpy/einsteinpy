@@ -53,6 +53,8 @@ def test_StressEnergyMomentumTensor_cyclic_config_change():
     t2 = t1.change_config("ul")
     t3 = t2.change_config("ll")
     assert t1.config == "ll" and t3.config == "ll"
+    assert type(t2) is StressEnergyMomentumTensor
+    assert type(t3) is StressEnergyMomentumTensor
     compare = sympy.Array(np.zeros((4, 4), dtype=int))
     testarr = simplify_sympy_array(t1.tensor() - t3.tensor())
     assert testarr == compare
