@@ -53,3 +53,14 @@ def test_shadow_skips_captured_rays():
     shadow = Shadow(mass=10 * u.kg, fov=30 * u.km, n_rays=20)
     assert len(shadow.bfin) == 1
     assert_allclose(shadow.z[0], [3 * np.sqrt(3) * 10, 30], rtol=1e-6)
+
+
+def test_shadow_turning_points_use_the_full_mass():
+    # The root equation used int(mass), so for M = 1.5 the turning points
+    # belonged to a hole of mass 1
+    m = 1.5
+    shadow = Shadow(mass=m * u.kg, fov=30 * u.km, n_rays=20)
+    assert len(shadow.bfin) == 20
+    for b, r in shadow.z:
+        assert r >= 3 * m * (1 - 1e-9)
+        assert abs(r / (1 - 2 * m / r) ** 0.5 - b) < 1e-6 * b
