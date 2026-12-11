@@ -1,8 +1,11 @@
+import warnings
+
 import numpy as np
+import pytest
 import sympy
 from sympy import cosh, sinh, symbols
 
-from einsteinpy.symbolic import ChristoffelSymbols, MetricTensor
+from einsteinpy.symbolic import ChristoffelSymbols, MetricTensor, RiemannCurvatureTensor
 from einsteinpy.symbolic.predefined import AntiDeSitter
 
 
@@ -25,7 +28,7 @@ def schwarzschild_metric():
 def test_ChristoffelSymbols():
     sch = schwarzschild_metric()
     chl = ChristoffelSymbols.from_metric(sch)
-    mat = chl.tensor()
+    mat = chl.array()
     symbolstr = "t r theta phi"
     syms = sympy.symbols(symbolstr)
     G, M, c, a = sympy.symbols("G M c a")
@@ -124,3 +127,49 @@ def test_lorentz_transform():
     t0 = get_tensor()
     t1 = t0.lorentz_transform(tm)
     assert isinstance(t1, ChristoffelSymbols)
+
+
+def test_array_and_tensor_deprecation():
+    sch = schwarzschild_metric()
+    chl = ChristoffelSymbols.from_metric(sch)
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", DeprecationWarning)
+        arr = chl.array()
+    assert arr == chl.arr
+
+    with pytest.warns(DeprecationWarning, match="not tensors"):
+        arr_from_tensor = chl.tensor()
+    assert arr_from_tensor == arr
+
+
+def test_str_does_not_label_as_tensor():
+    sch = schwarzschild_metric()
+    chl = ChristoffelSymbols.from_metric(sch)
+    assert not str(chl).startswith("Tensor")
+    assert str(chl).startswith("ChristoffelSymbols\n")
+
+    x, y = symbols("x y")
+    arr = np.zeros((2, 2, 2), dtype=int).tolist()
+    named = ChristoffelSymbols(arr, (x, y), name="Gamma")
+    assert str(named).startswith("Gamma\n")
+    unnamed = ChristoffelSymbols(arr, (x, y), name=None)
+    assert str(unnamed).startswith("ChristoffelSymbols\n")
+
+
+def test_internal_operations_do_not_warn():
+    r, theta, phi = symbols("r theta phi")
+    metric_list = [
+        [1, 0, 0],
+        [0, r**2, 0],
+        [0, 0, r**2 * sympy.sin(theta) ** 2],
+    ]
+    metric = MetricTensor(metric_list, (r, theta, phi))
+    chl = ChristoffelSymbols.from_metric(metric)
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", DeprecationWarning)
+        chl.simplify(set_self=False)
+        chl_lll = chl.change_config("lll")
+        RiemannCurvatureTensor.from_christoffels(chl_lll)
+        chl.lorentz_transform(np.identity(3, dtype=int).tolist())
