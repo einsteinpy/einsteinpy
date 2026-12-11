@@ -1,3 +1,5 @@
+import warnings
+
 import numpy as np
 import sympy
 
@@ -7,7 +9,11 @@ from einsteinpy.symbolic.tensor import BaseRelativityTensor, _change_config
 
 class ChristoffelSymbols(BaseRelativityTensor):
     """
-    Class for defining christoffel symbols.
+    Class for defining Christoffel symbols (Levi-Civita connection coefficients).
+
+    Note that Christoffel symbols are not tensors: they do not transform
+    homogeneously under general coordinate transformations. Use :meth:`array`
+    to access the underlying SymPy array.
     """
 
     def __init__(
@@ -27,7 +33,7 @@ class ChristoffelSymbols(BaseRelativityTensor):
         parent_metric : ~einsteinpy.symbolic.metric.MetricTensor
             Metric Tensor from which Christoffel symbol is calculated. Defaults to None.
         name : str
-            Name of the Christoffel Symbols Tensor. Defaults to "ChristoffelSymbols".
+            Name of the Christoffel symbols object. Defaults to "ChristoffelSymbols".
 
         Raises
         ------
@@ -45,6 +51,36 @@ class ChristoffelSymbols(BaseRelativityTensor):
         self._order = 3
         if not len(self.config) == self._order:
             raise ValueError("config should be of length {}".format(self._order))
+
+    def __str__(self):
+        """
+        Returns a String with a readable representation of the object of class ChristoffelSymbols
+
+        """
+        representation = self.name if self.name is not None else self.__class__.__name__
+        representation += "\n"
+        representation += self.arr.__str__()
+        return representation
+
+    def tensor(self):
+        """
+        Returns the sympy Array.
+
+        .. deprecated::
+            Christoffel symbols are not tensors. Use :meth:`array` instead.
+
+        Returns
+        -------
+        ~sympy.tensor.array.dense_ndim_array.ImmutableDenseNDimArray
+            Sympy Array object
+
+        """
+        warnings.warn(
+            "Christoffel symbols are not tensors; use `array()` instead of `tensor()`.",
+            DeprecationWarning,
+            stacklevel=2,
+        )
+        return self.array()
 
     @classmethod
     def from_metric(cls, metric):
@@ -94,7 +130,7 @@ class ChristoffelSymbols(BaseRelativityTensor):
         Returns
         -------
         ~einsteinpy.symbolic.christoffel.ChristoffelSymbols
-            New tensor with new configuration. Defaults to 'lll'
+            New ChristoffelSymbols object with the requested index configuration. Defaults to 'lll'
 
         Raises
         ------
