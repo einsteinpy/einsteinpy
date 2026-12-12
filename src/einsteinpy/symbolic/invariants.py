@@ -5,10 +5,13 @@ Scalar curvature invariants that are quadratic in the curvature.
 Class                   Invariant
 ======================  =====================================================
 ``KretschmannScalar``   :math:`K = R_{abcd}R^{abcd}`
-``RicciSquared``        :math:`R^2 = R_{ab}R^{ab}`
-``WeylSquared``         :math:`C^2 =C_{abcd}C^{abcd}`
+``RicciSquared``        :math:`R_{ab}R^{ab}`
+``WeylSquared``         :math:`C_{abcd}C^{abcd}`
 ``EulerDensity``        :math:`E = K - 4R_{ab}R^{ab} + R^2`
 ======================  =====================================================
+
+Reminder: most Kretschmann scalars and Ricci-squared invariants were found
+in Müller and Grave (2010), "Classification of Spacetimes".
 
 For the curvarure invariants we never explicitly build the Weyl tensor. 
 In :math:`D` dimensions, it holds that

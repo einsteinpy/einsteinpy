@@ -88,11 +88,11 @@ def test_reissner_nordstrom_invariants():
     k = 8 * (6 * M**2 * r**2 - 12 * M * Q**2 * r + 7 * Q**4) / r**8
     ric2 = 4 * Q**4 / r**8
     w2 = 48 * (M * r - Q**2) ** 2 / r**8
-    euler = k - 4 * ric2
+    euler = k - 4 * ric2 # R = 0 for RN
     assert_equal(engine.kretschmann, k)
     assert_equal(engine.ricci_squared, ric2)
     assert_equal(engine.weyl_squared, w2)
-    assert_equal(engine.euler_density, euler)  # R = 0 for RN
+    assert_equal(engine.euler_density, euler)  
 
 
 def test_de_sitter_invariants():
@@ -167,6 +167,63 @@ def test_flrw_invariants():
     assert_equal(engine.euler_density, 24 * add * (ad**2 + k) / a**3)
 
 
+# Check this one very carefully
+def assert_equal_in_alpha(expr, expected, alpha, power):
+    """``assert_equal`` for expressions of the form ``alpha**power`` times a rational function.
+
+    ``sympy.simplify`` cannot merge powers of ``alpha`` with a symbolic exponent,
+    so each side has the power replaced by a placeholder and divided out first.
+    """
+
+    def reduced(expression):
+        placeholder = sympy.Dummy("alpha", positive=True)
+        expression = expression.replace(
+            lambda x: x.is_Pow and x.base == alpha,
+            lambda x: placeholder**x.exp,
+        )
+        expression = sympy.powsimp(
+            sympy.expand_power_exp(sympy.expand(expression)), force=True
+        )
+        expression = sympy.powsimp(expression / placeholder**power, force=True)
+        return sympy.simplify(expression.subs(placeholder, alpha))
+
+    assert_equal(reduced(expr), reduced(expected))
+
+
+def test_janis_newman_winicour_invariants():
+    metric = JanisNewmanWinicour(c=1)
+    r, G, M, gam = symbols_of(metric, "r G M gam")
+    r_s = 2 * G * M 
+    alpha = 1 - r_s / (gam * r)
+    power = 2 * gam - 4
+    # Only R_rr is non-zero, so R_ab R^ab = R**2
+    ricci_scalar = (
+        r_s**2 * (1 - gam**2) * alpha ** (gam - 2) / (2 * gam**2 * r**4)
+    )
+    ricci_squared = ricci_scalar**2
+    kretschmann = (
+        r_s**2
+        * alpha**power
+        / (4 * gam**4 * r**8)
+        * (
+            7 * gam**2 * (2 + gam**2) * r_s**2
+            + 48 * gam**4 * r**2 * alpha
+            + 8 * gam * r_s * (2 * gam**2 + 1) * (r_s - 2 * gam * r)
+            + 3 * r_s**2
+        )
+    )
+    engine = CurvatureInvariants(metric)
+    assert_equal_in_alpha(engine.kretschmann, kretschmann, alpha, power)
+    assert_equal_in_alpha(engine.ricci_squared, ricci_squared, alpha, power)
+    # C^2 = K - 2 R_ab R^ab + R^2 / 3 and Euler = K - 4 R_ab R^ab + R^2 (n = 4)
+    assert_equal_in_alpha(
+        engine.weyl_squared, kretschmann - 5 * ricci_squared / 3, alpha, power
+    )
+    assert_equal_in_alpha(
+        engine.euler_density, kretschmann - 3 * ricci_squared, alpha, power
+    )
+
+
 def test_janis_newman_winicour_reduces_to_schwarzschild():
     jnw_metric = JanisNewmanWinicour(gam=1)
     c, G, M = symbols_of(jnw_metric, "c G M")
@@ -192,11 +249,6 @@ def test_independent_routes_agree(factory):
     assert_equal(engine.kretschmann, full)
     direct = WeylSquared.from_weyl(WeylTensor.from_metric(metric))
     assert_equal(direct.expr, engine.weyl_squared)
-
-
-################ Verification of non-diagonal metric spacetimes (numerical)
-
-
 
 
 ################ Tests for the invariants themselves (symbolic)
