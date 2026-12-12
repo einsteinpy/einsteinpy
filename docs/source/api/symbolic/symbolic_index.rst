@@ -20,3 +20,4 @@ calculations related to General Relativity.
     stress_energy_momentum
     weyl
     schouten
+    invariants

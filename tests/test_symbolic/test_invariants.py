@@ -1,0 +1,357 @@
+import pytest
+import sympy
+from sympy import diag, sin, symbols, pi, Function, diff
+
+import einsteinpy.symbolic.invariants as invariants
+from einsteinpy.symbolic import (
+    CurvatureInvariants,
+    EulerDensity,
+    KretschmannScalar,
+    MetricTensor,
+    RicciSquared,
+    RicciTensor,
+    RiemannCurvatureTensor,
+    WeylSquared,
+    WeylTensor,
+)
+from einsteinpy.symbolic.predefined import (
+    DeSitter, 
+    Schwarzschild, 
+    MinkowskiCartesian, 
+    ReissnerNordstorm,
+    AntiDeSitter,
+    AntiDeSitterStatic,
+    BarriolaVilekin,
+    BertottiKasner,
+    FriedmannLemaitreRobertsonWalker,
+    JanisNewmanWinicour,
+    Minkowski,
+    MinkowskiPolar,
+    MinkowskiCartesian,
+
+)
+
+t, r, theta, phi = symbols("t r theta phi")
+M, Q = symbols("M Q", positive=True)
+
+##### A few helpers for the tests
+
+def symbols_of(metric, names):
+    """Symbols of a predefined metric, picked by name.
+
+    The predefined metrics use ``constants.c`` and symbols with assumptions, which
+    do not compare equal to ``sympy.symbols("c")``, so they are taken from the metric.
+    """
+    found = {sym.name: sym for sym in metric.tensor().free_symbols}
+    return [found[name] for name in names.split()]
+
+
+def assert_equal(expr, expected): # We use this one for equating symbolic expressions
+    assert sympy.simplify(expr - expected) == 0
+
+
+def sphere(dims):
+    # Unit sphere S^dims written with nested angles
+    coords = symbols("x1:{}".format(dims + 1))
+    entries, factor = [], 1
+    for x in coords:
+        entries.append(factor)
+        factor = factor * sin(x) ** 2
+    return MetricTensor(diag(*entries).tolist(), coords, "ll")
+
+
+##### Verification against diagonal metric spacetimes (symbolic)
+
+@pytest.mark.parametrize("factory", [Minkowski, MinkowskiCartesian, MinkowskiPolar])
+def test_minkowski_is_flat(factory):
+    engine = CurvatureInvariants(factory())
+    assert engine.kretschmann == 0
+    assert engine.ricci_squared == 0
+    assert engine.weyl_squared == 0
+    assert engine.euler_density == 0
+
+
+def test_schwarzschild_invariants():
+    rs, r = symbols("r_s r")
+    engine = CurvatureInvariants(Schwarzschild(c=1, sch=rs))
+    expected = 12 * rs**2 / r**6
+    ric2 = 0 # conformally flat, Ricci^2 = 0
+    assert_equal(engine.kretschmann, expected)
+    assert engine.ricci_squared == ric2
+    assert_equal(engine.weyl_squared, expected)
+    assert_equal(engine.euler_density, expected)
+
+
+def test_reissner_nordstrom_invariants():
+    # Not Ricci-flat, so Ricci^2 and the Weyl identity are nontrivial
+    engine = CurvatureInvariants(ReissnerNordstorm(c=1, G=1,eps_0=1 / (4 * pi), sch=2 * M, Q=Q))
+    k = 8 * (6 * M**2 * r**2 - 12 * M * Q**2 * r + 7 * Q**4) / r**8
+    ric2 = 4 * Q**4 / r**8
+    w2 = 48 * (M * r - Q**2) ** 2 / r**8
+    euler = k - 4 * ric2
+    assert_equal(engine.kretschmann, k)
+    assert_equal(engine.ricci_squared, ric2)
+    assert_equal(engine.weyl_squared, w2)
+    assert_equal(engine.euler_density, euler)  # R = 0 for RN
+
+
+def test_de_sitter_invariants():
+    engine = CurvatureInvariants(DeSitter())
+    alpha = symbols("alpha")
+    k = 24 / alpha**4
+    ric2 = 36 / alpha**4
+    w2 = 0 # conformally flat
+    euler = 24 / alpha**4
+    assert_equal(engine.kretschmann, k)
+    assert_equal(engine.ricci_squared, ric2)
+    assert engine.weyl_squared == w2  
+    assert_equal(engine.euler_density, euler)
+
+
+@pytest.mark.parametrize("factory", [AntiDeSitter, AntiDeSitterStatic])
+def test_anti_de_sitter_has_constant_curvature(factory):
+    # Unit radius: R_ab = -3 g_ab, so Ric^2 = 36, K = 24 and the Weyl tensor vanishes
+    engine = CurvatureInvariants(factory())
+    k, ric2, w2, euler = 24, 36, 0, 24
+    assert engine.kretschmann == k
+    assert engine.ricci_squared == ric2
+    assert engine.weyl_squared == w2
+    assert engine.euler_density == euler
+
+
+def test_schwarzschild_default_symbols_carry_c_to_the_fourth():
+    # The predefined metric is the usual one divided by c**2, so K scales as c**4
+    metric = Schwarzschild()
+    r, r_s, c = symbols_of(metric, "r r_s c")
+    engine = CurvatureInvariants(metric)
+    assert_equal(engine.kretschmann, 12 * r_s**2 * c**4 / r**6)
+    assert engine.ricci_squared == 0
+
+
+def test_barriola_vilenkin_invariants():
+    # Only the angular sector is curved: kappa = c^2 (1 - k^2) / (k^2 r^2)
+    metric = BarriolaVilekin()
+    r, c, k = symbols_of(metric, "r c k")
+    kappa = c**2 * (1 - k**2) / (k**2 * r**2)
+    engine = CurvatureInvariants(metric)
+    assert_equal(engine.kretschmann, 4 * kappa**2)
+    assert_equal(engine.ricci_squared, 2 * kappa**2)
+    assert_equal(engine.weyl_squared, 4 * kappa**2 / 3)
+    assert engine.euler_density == 0
+
+
+def test_bertotti_kasner_invariants():
+    # Product of two 2D spaces with equal Gaussian curvature kappa = lambda c^2:
+    # R = 4 kappa, K = 8 kappa^2, Ric^2 = 4 kappa^2, C^2 = 16 kappa^2 / 3
+    metric = BertottiKasner()
+    c, lam = symbols_of(metric, "c l")
+    kappa = lam * c**2
+    engine = CurvatureInvariants(metric)
+    assert_equal(engine.kretschmann, 8 * kappa**2)
+    assert_equal(engine.ricci_squared, 4 * kappa**2)
+    assert_equal(engine.weyl_squared, 16 * kappa**2 / 3)
+    assert_equal(engine.euler_density, 8 * kappa**2)
+
+
+def test_flrw_invariants():
+    metric = FriedmannLemaitreRobertsonWalker()
+    t = metric.syms[0]
+    (k,) = symbols_of(metric, "k")
+    a = Function("a")(t)
+    ad, add = diff(a, t), diff(a, t, 2)
+    big_a, big_b = add / a, (ad**2 + k) / a**2
+    engine = CurvatureInvariants(metric)
+    assert_equal(engine.kretschmann, 12 * (big_a**2 + big_b**2))
+    assert_equal(engine.ricci_squared, 12 * (big_a**2 + big_a * big_b + big_b**2))
+    assert engine.weyl_squared == 0  # conformally flat
+    assert_equal(engine.euler_density, 24 * add * (ad**2 + k) / a**3)
+
+
+def test_janis_newman_winicour_reduces_to_schwarzschild():
+    jnw_metric = JanisNewmanWinicour(gam=1)
+    c, G, M = symbols_of(jnw_metric, "c G M")
+    jnw = CurvatureInvariants(jnw_metric)
+    schwarzschild = CurvatureInvariants(Schwarzschild(c=c, sch=2 * G * M / c**2))
+    assert_equal(jnw.kretschmann, schwarzschild.kretschmann)
+    assert jnw.ricci_squared == 0
+    assert_equal(jnw.weyl_squared, schwarzschild.weyl_squared)
+
+
+@pytest.mark.parametrize(
+    "factory", [BarriolaVilekin, BertottiKasner, AntiDeSitterStatic]
+)
+def test_independent_routes_agree(factory):
+    # Bivector Kretschmann vs the full four-index contraction, and the Weyl
+    # identity vs a direct contraction of the Weyl tensor
+    metric = factory()
+    engine = CurvatureInvariants(metric)
+    riemann = RiemannCurvatureTensor.from_metric(metric)
+    lower = riemann.change_config("llll", metric=metric).tensor()
+    upper = riemann.change_config("uuuu", metric=metric).tensor()
+    full = sum(x * y for x, y in zip(lower.reshape(256), upper.reshape(256)))
+    assert_equal(engine.kretschmann, full)
+    direct = WeylSquared.from_weyl(WeylTensor.from_metric(metric))
+    assert_equal(direct.expr, engine.weyl_squared)
+
+
+################ Verification of non-diagonal metric spacetimes (numerical)
+
+
+
+
+################ Tests for the invariants themselves (symbolic)
+
+def test_kretschmann_matches_full_contraction():
+    metric = ReissnerNordstorm(c=1, G=1,eps_0=1 / (4 * pi), sch=2 * M, Q=Q)
+    riemann = RiemannCurvatureTensor.from_metric(metric)
+    lower = riemann.change_config("llll", metric=metric).tensor()
+    upper = riemann.change_config("uuuu", metric=metric).tensor()
+    full = sum(a * b for a, b in zip(lower.reshape(256), upper.reshape(256)))
+    assert_equal(KretschmannScalar.from_riemann(riemann).expr, full)
+
+
+def test_weyl_squared_matches_direct_contraction():
+    metric = ReissnerNordstorm(c=1, G=1, eps_0=1 / (4 * pi), sch=2 * M, Q=Q)
+    direct = WeylSquared.from_weyl(WeylTensor.from_metric(metric))
+    assert_equal(direct.expr, WeylSquared.from_metric(metric).expr)
+
+
+def test_two_sphere():
+    # S^2: R = 2, R_ab R^ab = 2, K = 4, Euler density vanishes
+    engine = CurvatureInvariants(sphere(2))
+    k, ric2, euler = 4, 2, 0
+    assert engine.kretschmann == k
+    assert engine.ricci_squared == ric2
+    assert engine.euler_density == euler
+
+
+def test_two_dimensions_have_no_weyl_squared():
+    with pytest.raises(ValueError):
+        WeylSquared.from_metric(sphere(2))
+    with pytest.raises(ValueError):
+        CurvatureInvariants(sphere(2)).weyl_squared
+
+
+def test_three_sphere_has_no_weyl_squared():
+    # Weyl tensor vanishes identically in three dimensions
+    engine = CurvatureInvariants(sphere(3))
+    k, ric2, w2, euler = 12, 12, 0, 0
+    assert engine.kretschmann == k
+    assert engine.ricci_squared == ric2
+    assert engine.weyl_squared == w2
+    assert engine.euler_density == euler
+
+
+def test_class_attributes():
+    metric = Schwarzschild(c=1)
+    k = KretschmannScalar.from_metric(metric)
+    assert k.order == 0
+    assert k.name == "KretschmannScalar"
+    assert k.parent_metric is metric
+    assert k.syms == metric.syms
+    assert RicciSquared.from_metric(metric).name == "RicciSquared"
+    assert RicciSquared.from_metric(metric).expr == 0
+    assert WeylSquared.from_metric(metric).name == "WeylSquared"
+    assert EulerDensity.from_metric(metric).name == "EulerDensity"
+
+
+def test_from_riemann_and_from_ricci():
+    metric = DeSitter()
+    riemann = RiemannCurvatureTensor.from_metric(metric)
+    ricci = RicciTensor.from_riemann(riemann)
+    alpha = symbols("alpha")
+    assert_equal(KretschmannScalar.from_riemann(riemann).expr, 24 / alpha**4)
+    assert_equal(RicciSquared.from_ricci(ricci).expr, 36 / alpha**4)
+    # a metric given explicitly takes the place of the parent metric
+    assert_equal(
+        RicciSquared.from_ricci(ricci, parent_metric=metric).expr, 36 / alpha**4
+    )
+
+
+def test_index_configurations_are_converted():
+    metric = Schwarzschild(c=1)
+    riemann = RiemannCurvatureTensor.from_metric(metric).change_config(
+        "llll", metric=metric
+    )
+    ricci = RicciTensor.from_metric(metric).change_config("ul", metric=metric)
+    reference = CurvatureInvariants(metric)
+    assert_equal(
+        CurvatureInvariants(riemann=riemann).kretschmann, reference.kretschmann
+    )
+    assert CurvatureInvariants(ricci=ricci).ricci_squared == 0
+
+
+def test_missing_metric_raises():
+    with pytest.raises(ValueError):
+        CurvatureInvariants()
+    zeros = sympy.Array([0] * 16, (2, 2, 2, 2))
+    riemann = RiemannCurvatureTensor(zeros, symbols("x y"), parent_metric=None)
+    with pytest.raises(ValueError):
+        KretschmannScalar.from_riemann(riemann)
+
+
+def test_ricci_squared_from_ricci_builds_no_riemann(monkeypatch):
+    metric = DeSitter()
+    ricci = RicciTensor.from_metric(metric)
+
+    def forbidden(*args, **kwargs):
+        raise AssertionError("the Riemann tensor must not be built")
+
+    monkeypatch.setattr(RiemannCurvatureTensor, "from_metric", forbidden)
+    alpha = symbols("alpha")
+    assert_equal(RicciSquared.from_ricci(ricci, metric).expr, 36 / alpha**4)
+
+
+def test_ricci_squared_does_not_contract_kretschmann(monkeypatch):
+    def forbidden(*args, **kwargs):
+        raise AssertionError("the Kretschmann contraction must not run")
+
+    monkeypatch.setattr(invariants, "_kretschmann", forbidden)
+    alpha = symbols("alpha")
+    assert_equal(RicciSquared.from_metric(DeSitter()).expr, 36 / alpha**4)
+
+
+def test_engine_reuses_intermediate_results(monkeypatch):
+    calls = {"riemann": 0, "kretschmann": 0}
+    original_from_metric = RiemannCurvatureTensor.from_metric.__func__
+    original_kretschmann = invariants._kretschmann
+
+    def counting_from_metric(cls, metric):
+        calls["riemann"] += 1
+        return original_from_metric(cls, metric)
+
+    def counting_kretschmann(*args, **kwargs):
+        calls["kretschmann"] += 1
+        return original_kretschmann(*args, **kwargs)
+
+    monkeypatch.setattr(
+        RiemannCurvatureTensor, "from_metric", classmethod(counting_from_metric)
+    )
+    monkeypatch.setattr(invariants, "_kretschmann", counting_kretschmann)
+    engine = CurvatureInvariants(DeSitter())
+    engine.kretschmann
+    engine.weyl_squared
+    engine.euler_density
+    engine.ricci_squared
+    engine.kretschmann
+    assert calls == {"riemann": 1, "kretschmann": 1}
+
+
+def test_simplify_options():
+    metric = ReissnerNordstorm(c=1, G=1, eps_0=1 / (4 * pi), sch=2 * M, Q=Q)
+    reference = CurvatureInvariants(metric).kretschmann
+    unsimplified = CurvatureInvariants(metric, simplify=False).kretschmann
+    assert_equal(unsimplified, reference)
+    custom = CurvatureInvariants(metric, simplify=sympy.cancel).kretschmann
+    assert_equal(custom, reference)
+    with pytest.raises(TypeError):
+        CurvatureInvariants(metric, simplify="yes")
+
+
+def test_non_diagonal_metric():
+    # Boosted flat space (constant off-diagonal terms) is still flat
+    x, y = symbols("x y")
+    metric = MetricTensor([[0, 1], [1, 0]], (x, y), "ll")
+    engine = CurvatureInvariants(metric)
+    assert engine.kretschmann == 0
+    assert engine.ricci_squared == 0
