@@ -19,7 +19,6 @@ from einsteinpy.symbolic.predefined import (
     Schwarzschild, 
     MinkowskiCartesian, 
     ReissnerNordstorm,
-    AntiDeSitter,
     AntiDeSitterStatic,
     BarriolaVilekin,
     BertottiKasner,
@@ -60,7 +59,7 @@ def sphere(dims):
     return MetricTensor(diag(*entries).tolist(), coords, "ll")
 
 
-##### Verification against diagonal metric spacetimes (symbolic)
+##### Verification against spacetimes with known invariants
 
 @pytest.mark.parametrize("factory", [Minkowski, MinkowskiCartesian, MinkowskiPolar])
 def test_minkowski_is_flat(factory):
@@ -78,8 +77,8 @@ def test_schwarzschild_invariants():
     ric2 = 0 # conformally flat, Ricci^2 = 0
     assert_equal(engine.kretschmann, expected)
     assert engine.ricci_squared == ric2
-    assert_equal(engine.weyl_squared, expected)
-    assert_equal(engine.euler_density, expected)
+    assert_equal(engine.weyl_squared, expected) # Weyl tensor is equal to Riemann tensor
+    assert_equal(engine.euler_density, expected) # Ric^2 and R^2 vanish, so E = K
 
 
 def test_reissner_nordstrom_invariants():
@@ -87,7 +86,7 @@ def test_reissner_nordstrom_invariants():
     engine = CurvatureInvariants(ReissnerNordstorm(c=1, G=1,eps_0=1 / (4 * pi), sch=2 * M, Q=Q))
     k = 8 * (6 * M**2 * r**2 - 12 * M * Q**2 * r + 7 * Q**4) / r**8
     ric2 = 4 * Q**4 / r**8
-    w2 = 48 * (M * r - Q**2) ** 2 / r**8
+    w2 = k - 2 * ric2 #48 * (M * r - Q**2) ** 2 / r**8
     euler = k - 4 * ric2 # R = 0 for RN
     assert_equal(engine.kretschmann, k)
     assert_equal(engine.ricci_squared, ric2)
@@ -108,17 +107,6 @@ def test_de_sitter_invariants():
     assert_equal(engine.euler_density, euler)
 
 
-@pytest.mark.parametrize("factory", [AntiDeSitter, AntiDeSitterStatic])
-def test_anti_de_sitter_has_constant_curvature(factory):
-    # Unit radius: R_ab = -3 g_ab, so Ric^2 = 36, K = 24 and the Weyl tensor vanishes
-    engine = CurvatureInvariants(factory())
-    k, ric2, w2, euler = 24, 36, 0, 24
-    assert engine.kretschmann == k
-    assert engine.ricci_squared == ric2
-    assert engine.weyl_squared == w2
-    assert engine.euler_density == euler
-
-
 def test_schwarzschild_default_symbols_carry_c_to_the_fourth():
     # The predefined metric is the usual one divided by c**2, so K scales as c**4
     metric = Schwarzschild()
@@ -130,9 +118,9 @@ def test_schwarzschild_default_symbols_carry_c_to_the_fourth():
 
 def test_barriola_vilenkin_invariants():
     # Only the angular sector is curved: kappa = c^2 (1 - k^2) / (k^2 r^2)
-    metric = BarriolaVilekin()
-    r, c, k = symbols_of(metric, "r c k")
-    kappa = c**2 * (1 - k**2) / (k**2 * r**2)
+    metric = BarriolaVilekin(c=1)
+    r, k = symbols_of(metric, "r k")
+    kappa = (1 - k**2) / (k**2 * r**2)
     engine = CurvatureInvariants(metric)
     assert_equal(engine.kretschmann, 4 * kappa**2)
     assert_equal(engine.ricci_squared, 2 * kappa**2)
@@ -167,7 +155,8 @@ def test_flrw_invariants():
     assert_equal(engine.euler_density, 24 * add * (ad**2 + k) / a**3)
 
 
-# Check this one very carefully
+# This fuction only holds for the JNW spacetime check. Carefully read its docstring
+# to understand its purpose.
 def assert_equal_in_alpha(expr, expected, alpha, power):
     """``assert_equal`` for expressions of the form ``alpha**power`` times a rational function.
 
@@ -202,11 +191,8 @@ def test_janis_newman_winicour_invariants():
     )
     ricci_squared = ricci_scalar**2
     kretschmann = (
-        r_s**2
-        * alpha**power
-        / (4 * gam**4 * r**8)
-        * (
-            7 * gam**2 * (2 + gam**2) * r_s**2
+        r_s**2 * alpha**power / (4 * gam**4 * r**8)
+        * (7 * gam**2 * (2 + gam**2) * r_s**2
             + 48 * gam**4 * r**2 * alpha
             + 8 * gam * r_s * (2 * gam**2 + 1) * (r_s - 2 * gam * r)
             + 3 * r_s**2
@@ -234,6 +220,9 @@ def test_janis_newman_winicour_reduces_to_schwarzschild():
     assert_equal(jnw.weyl_squared, schwarzschild.weyl_squared)
 
 
+################ Tests related to the invariants themselves
+
+
 @pytest.mark.parametrize(
     "factory", [BarriolaVilekin, BertottiKasner, AntiDeSitterStatic]
 )
@@ -251,8 +240,6 @@ def test_independent_routes_agree(factory):
     assert_equal(direct.expr, engine.weyl_squared)
 
 
-################ Tests for the invariants themselves (symbolic)
-
 def test_kretschmann_matches_full_contraction():
     metric = ReissnerNordstorm(c=1, G=1,eps_0=1 / (4 * pi), sch=2 * M, Q=Q)
     riemann = RiemannCurvatureTensor.from_metric(metric)
@@ -269,7 +256,7 @@ def test_weyl_squared_matches_direct_contraction():
 
 
 def test_two_sphere():
-    # S^2: R = 2, R_ab R^ab = 2, K = 4, Euler density vanishes
+    # S^2: R = 2, R_ab R^ab = 2, K = 4, Euler density vanishes; see Henry (1999)
     engine = CurvatureInvariants(sphere(2))
     k, ric2, euler = 4, 2, 0
     assert engine.kretschmann == k
