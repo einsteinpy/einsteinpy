@@ -138,7 +138,7 @@ def test_array_and_tensor_deprecation():
         arr = chl.array()
     assert arr == chl.arr
 
-    with pytest.warns(DeprecationWarning, match="not tensors"):
+    with pytest.warns(DeprecationWarning, match=r"not tensors.*0\.6\.0"):
         arr_from_tensor = chl.tensor()
     assert arr_from_tensor == arr
 

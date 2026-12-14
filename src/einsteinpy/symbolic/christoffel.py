@@ -67,7 +67,8 @@ class ChristoffelSymbols(BaseRelativityTensor):
         Returns the sympy Array.
 
         .. deprecated::
-            Christoffel symbols are not tensors. Use :meth:`array` instead.
+            Christoffel symbols are not tensors. Use :meth:`array` instead;
+            ``ChristoffelSymbols.tensor()`` will be removed in release 0.6.0.
 
         Returns
         -------
@@ -76,7 +77,8 @@ class ChristoffelSymbols(BaseRelativityTensor):
 
         """
         warnings.warn(
-            "Christoffel symbols are not tensors; use `array()` instead of `tensor()`.",
+            "Christoffel symbols are not tensors; use `array()` instead of `tensor()`. "
+            "`ChristoffelSymbols.tensor()` will be removed in release 0.6.0.",
             DeprecationWarning,
             stacklevel=2,
         )
