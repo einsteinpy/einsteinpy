@@ -1,3 +1,13 @@
+"""
+Reference values for the curvature invariants tested in this module are
+primarily based on Müller and Grave (2010).
+
+Unless stated otherwise, the Kretschmann scalar and Ricci scalar are taken
+directly from that reference. The reference values for the Ricci squared, 
+Weyl squared, and Euler density invariants were calculated by hand from the 
+Ricci tensor components provided therein.
+"""
+
 import pytest
 import sympy
 from sympy import diag, sin, symbols, pi, Function, diff
@@ -155,12 +165,12 @@ def test_flrw_invariants():
     assert_equal(engine.euler_density, 24 * add * (ad**2 + k) / a**3)
 
 
-# This fuction only holds for the JNW spacetime check. Carefully read its docstring
+# This helper fuction only holds for the JNW spacetime check. Carefully read its docstring
 # to understand its purpose.
 def assert_equal_in_alpha(expr, expected, alpha, power):
     """``assert_equal`` for expressions of the form ``alpha**power`` times a rational function.
 
-    ``sympy.simplify`` cannot merge powers of ``alpha`` with a symbolic exponent,
+    ``sympy.simplify`` does not merge powers of ``alpha`` with a symbolic exponent,
     so each side has the power replaced by a placeholder and divided out first.
     """
 
