@@ -247,7 +247,7 @@ def test_v_t_raises_CoordinateError(cartesian_differential, spherical_differenti
     with pytest.raises(CoordinateError):
         cd_s(cd, ms)
 
-    with pytest.raises(CoordinateError):
+    with pytest.raises(CoordinateError, match=r"\( Spherical \)"):
         bd_s(bd, ms)
 
     with pytest.raises(CoordinateError):
