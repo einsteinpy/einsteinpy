@@ -103,7 +103,9 @@ def test_Tensor():
     obj1 = Tensor(test_arr, config="ull")
     obj2 = Tensor(test_list, config="ull")
     assert obj1.tensor() == obj2.tensor()
+    assert obj1.array() == obj1.tensor()
     assert isinstance(obj1.tensor(), Array)
+    assert isinstance(obj1.array(), Array)
 
 
 def test_Tensor_simplify():

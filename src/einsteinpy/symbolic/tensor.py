@@ -47,7 +47,7 @@ def _change_config(tensor, metric, newconfig):
 
     # main code
     def chain_config_change():
-        t = sympy.Array(tensor.tensor())
+        t = sympy.Array(tensor.array())
         difflist = _difference_list(newconfig, tensor.config)
         for i, action in enumerate(difflist):
             if action == 0:
@@ -206,7 +206,7 @@ class Tensor:
         interpretable_representation += self.arr.__repr__()
         return interpretable_representation
 
-    def tensor(self):
+    def array(self):
         """
         Returns the sympy Array
 
@@ -217,6 +217,18 @@ class Tensor:
 
         """
         return self.arr
+
+    def tensor(self):
+        """
+        Returns the sympy Array
+
+        Returns
+        -------
+        ~sympy.tensor.array.dense_ndim_array.ImmutableDenseNDimArray
+            Sympy Array object
+
+        """
+        return self.array()
 
     def subs(self, *args):
         """
@@ -234,7 +246,7 @@ class Tensor:
             Tensor with substituted values
 
         """
-        return Tensor(self.tensor().subs(*args))
+        return Tensor(self.array().subs(*args))
 
     def simplify(self, set_self=True):
         """
@@ -253,10 +265,10 @@ class Tensor:
 
         """
         if set_self:
-            self.arr = simplify_sympy_array(self.tensor())
-            return self.tensor()
+            self.arr = simplify_sympy_array(self.array())
+            return self.array()
         # return sympy.simplify(self.tensor())  # this used to work with older sympy versions
-        return simplify_sympy_array(self.tensor())
+        return simplify_sympy_array(self.array())
 
 
 class BaseRelativityTensor(Tensor):
@@ -437,7 +449,7 @@ class BaseRelativityTensor(Tensor):
 
         """
         tm = sympy.Array(transformation_matrix)
-        t = self.tensor()
+        t = self.array()
         for i in range(self.order):
             if self.config[i] == "u":
                 t = simplify(tensorcontraction(tensorproduct(tm, t), (1, 2 + i)))
