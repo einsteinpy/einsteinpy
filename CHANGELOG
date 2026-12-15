@@ -8,6 +8,7 @@ CONTRIBUTORS
 - pragyaangaur
 - harry353
 - dineshjingar2001
+- KainanP
 
 CHANGES
 - [#697]: Fixed the radii of Earth and Pluto in bodies
@@ -17,6 +18,7 @@ CHANGES
 - [#710]: Fixed the angular components of JanisNewmanWinicour, which were missing a factor 1/c**2
 - [#726]: The Boyer-Lindquist CoordinateError names the coordinate system, and StressEnergyMomentumTensor.change_config returns a StressEnergyMomentumTensor
 - [#727]: Added ``array()`` to ``Tensor`` / ``BaseRelativityTensor`` and deprecated ``ChristoffelSymbols.tensor()`` (to be removed in 0.6.0)
+- [#714]: Partially addressed #316, FANTASY geodesic integration evaluates the metric 20 times per step instead of 328 (about 9-14x faster, same trajectories)
 
 0.5.0 - 2026-10-21
 -----
