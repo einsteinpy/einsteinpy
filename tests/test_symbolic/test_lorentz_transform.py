@@ -106,8 +106,8 @@ def test_lowering_commutes_with_transform():
     expected = [Rational(1, 4), Rational(7, 4), 0, 0]
     lowered_then_boosted = v.change_config("l").lorentz_transform(L.tolist())
     boosted_then_lowered = v.lorentz_transform(L.tolist()).change_config("l")
-    assert_arrays_equal(lowered_then_boosted.tensor(), expected)
-    assert_arrays_equal(boosted_then_lowered.tensor(), expected)
+    assert_arrays_equal(lowered_then_boosted.array(), expected)
+    assert_arrays_equal(boosted_then_lowered.array(), expected)
 
 
 @pytest.mark.parametrize("config", ["ll", "uu"])
@@ -117,9 +117,9 @@ def test_metric_matches_matrix_formula(config):
         g = g.inv()
     boosted = g.lorentz_transform(L.tolist())
     assert boosted.config == config
-    m = ImmutableMatrix(g.tensor().tolist())
+    m = ImmutableMatrix(g.array().tolist())
     expected = L_INV.T * m * L_INV if config == "ll" else L * m * L.T
-    assert_arrays_equal(boosted.tensor(), expected.tolist())
+    assert_arrays_equal(boosted.array(), expected.tolist())
 
 
 def test_boosted_perfect_fluid():
@@ -133,7 +133,7 @@ def test_boosted_perfect_fluid():
     u_new = ETA * L * ImmutableMatrix([1, 0, 0, 0])
     expected = (rho + p) * u_new * u_new.T + p * ETA
     assert isinstance(boosted, StressEnergyMomentumTensor)
-    assert_arrays_equal(boosted.tensor(), expected.tolist())
+    assert_arrays_equal(boosted.array(), expected.tolist())
 
 
 @pytest.mark.parametrize("cls", CURVATURE_CLASSES)
@@ -143,7 +143,7 @@ def test_matches_quantity_from_boosted_metric(cls):
     recomputed = cls.from_metric(metric_new(G_CURVED))
     if recomputed.config != boosted.config:
         recomputed = recomputed.change_config(boosted.config)
-    assert_arrays_equal(to_new_coords(boosted.tensor()), recomputed.tensor())
+    assert_arrays_equal(to_new_coords(boosted.array()), recomputed.array())
 
 
 def test_christoffels_transform_as_tensor_when_coordinates_mix():
@@ -151,7 +151,7 @@ def test_christoffels_transform_as_tensor_when_coordinates_mix():
     # d^2 x' / dx dx, which is zero for a constant L
     boosted = from_old_metric(ChristoffelSymbols, G_MIXED).lorentz_transform(L.tolist())
     recomputed = ChristoffelSymbols.from_metric(metric_new(G_MIXED))
-    assert_arrays_equal(to_new_coords(boosted.tensor()), recomputed.tensor())
+    assert_arrays_equal(to_new_coords(boosted.array()), recomputed.array())
 
 
 @pytest.mark.parametrize(
@@ -165,8 +165,8 @@ def test_parent_metric_is_boosted(cls):
     boosted = obj.lorentz_transform(L.tolist())
     assert boosted.parent_metric is not None
     assert_arrays_equal(
-        boosted.parent_metric.tensor(),
-        metric_old(G_CURVED).lorentz_transform(L.tolist()).tensor(),
+        boosted.parent_metric.array(),
+        metric_old(G_CURVED).lorentz_transform(L.tolist()).array(),
     )
 
 
@@ -174,7 +174,7 @@ def test_change_config_commutes_with_transform():
     ch = from_old_metric(ChristoffelSymbols)
     a = ch.change_config("lll").lorentz_transform(L.tolist())
     b = ch.lorentz_transform(L.tolist()).change_config("lll")
-    assert_arrays_equal(a.tensor(), b.tensor())
+    assert_arrays_equal(a.array(), b.array())
 
 
 def test_ricci_scalar_is_invariant():
