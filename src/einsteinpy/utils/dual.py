@@ -73,29 +73,32 @@ class DualNumber:
     def __truediv__(self, other):
         if isinstance(other, DualNumber):
             if self.val == 0 and other.val == 0:
-                return DualNumber(self.deriv / other.deriv, 0.0)
+                # The value is the l'Hopital limit, but the derivative needs
+                # second order terms that a dual number does not carry
+                return DualNumber(self.deriv / other.deriv, np.nan)
 
+            quotient = self.val / other.val
+            # Dividing twice by other.val avoids overflow in other.val**2
             return DualNumber(
-                self.val / other.val,
-                (self.deriv * other.val - self.val * other.deriv) / (other.val**2),
+                quotient, (self.deriv - quotient * other.deriv) / other.val
             )
 
         return DualNumber(self.val / other, self.deriv / other)
 
     def __rtruediv__(self, other):
         if isinstance(other, DualNumber):
-            if self.val == 0 and other.val == 0:
-                return DualNumber(other.deriv / self.deriv, 0.0)
-
-            return DualNumber(
-                other.val / self.val,
-                (other.deriv * self.val - other.val * self.deriv) / (self.val**2),
-            )
+            return other.__truediv__(self)
 
         return DualNumber(other, 0).__truediv__(self)
 
     def __eq__(self, other):
+        if not isinstance(other, DualNumber):
+            return NotImplemented
+
         return (self.val == other.val) and (self.deriv == other.deriv)
+
+    def __hash__(self):
+        return hash((self.val, self.deriv))
 
     def __ne__(self, other):
         return not (self == other)
@@ -104,6 +107,9 @@ class DualNumber:
         return DualNumber(-self.val, -self.deriv)
 
     def __pow__(self, power):
+        if power == 0:
+            return DualNumber(1.0, 0.0)
+
         return DualNumber(self.val**power, self.deriv * power * self.val ** (power - 1))
 
     def sin(self):
@@ -231,6 +237,7 @@ def _jacobian_g(g, g_prms, coords, wrt):
             if i <= j:
                 J[i, j] = _diff_g(g, g_prms, coords, (i, j), wrt)
 
-    J = J + J.T - np.diag(np.diag(J))
+    # Mirror the upper triangle without adding the diagonal to itself
+    J = np.triu(J) + np.triu(J, 1).T
 
     return J
