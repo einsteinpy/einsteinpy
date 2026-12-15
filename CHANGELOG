@@ -17,6 +17,7 @@ CHANGES
 - [#710]: Fixed the angular components of JanisNewmanWinicour, which were missing a factor 1/c**2
 - [#726]: The Boyer-Lindquist CoordinateError names the coordinate system, and StressEnergyMomentumTensor.change_config returns a StressEnergyMomentumTensor
 - [#727]: Added ``array()`` to ``Tensor`` / ``BaseRelativityTensor`` and deprecated ``ChristoffelSymbols.tensor()`` (to be removed in 0.6.0)
+- [#719]: TransformationMatrix.from_new2old and inv() now invert the Jacobian instead of taking element-wise reciprocals
 
 0.5.0 - 2026-10-21
 -----
