@@ -87,12 +87,15 @@ def tensor_product(tensor1, tensor2, i=None, j=None):
     Raises
     ------
     ValueError
-        Raised when ``i`` and ``j`` both indicate 'u' or 'l' indices
+        Raised when ``i`` and ``j`` both indicate 'u' or 'l' indices,
+        or when only one of ``i`` and ``j`` is given
     """
     product = tensorproduct(tensor1.arr, tensor2.arr)
 
-    if (i or j) is None:
+    if i is None and j is None:
         newconfig = tensor1.config + tensor2.config
+    elif i is None or j is None:
+        raise ValueError("Both i and j are needed to contract an index")
     else:
         if tensor1.config[i] == tensor2.config[j]:
             raise ValueError(
