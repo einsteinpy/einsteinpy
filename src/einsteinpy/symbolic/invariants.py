@@ -61,7 +61,7 @@ def _kretschmann(riemann_ulll, ginv, dims):
     Unsimplified Kretschmann scalar from :math:`R^a{}_{bcd}`.
 
     We choose to evaluate the Kretschmann scalar through the bivector form
-    :math:`K = 4\,\mathrm{tr}(M^2)`, where :math:`M^{A}{}_{B} = R^{ab}{}_{cd}`
+    :math:`K = 4 mathrm{tr}(M^2)`, where :math:`M^{A}{}_{B} = R^{ab}{}_{cd}`
     and :math:`A=(a<b)`, :math:`B=(c<d)`. This uses the antisymmetry of the
     Riemann tensor in each index pair and needs far fewer products than the
     full contraction over four indices (the equality is also checked in the
@@ -381,13 +381,44 @@ class RicciSquared(_ScalarInvariant):
         )
 
 
+# Helper functions for WeylSquared
+def _raise_pair(tensor_llll, ginv, indices, dims):
+    """
+    One component of ``T^{ab}_{cd} = g^{ae} g^{bf} T_{efcd}``, for
+    ``indices = (a, b, c, d)``.
+    """
+    a, b, c, d = indices
+    return sum(
+        ginv[a, e] * ginv[b, f] * tensor_llll[e, f, c, d]
+        for e in range(dims)
+        for f in range(dims)
+    )
+
+
+def _pair_exchange_trace(components):
+    """
+    ``sum T^{ab}_{cd} T^{cd}_{ab}`` over a dict of components keyed by ``(a, b, c, d)``.
+    Components missing from the dict are zero.
+    """
+    return sum(
+        value * components[(c, d, a, b)]
+        for (a, b, c, d), value in components.items()
+        if (c, d, a, b) in components
+    )
+
+
+def _squared_norm(tensor_llll, ginv, dims):
+    """Unsimplified ``T_{abcd} T^{abcd}`` of a tensor with the Riemann index symmetries."""
+    components = {}
+    for indices in product(range(dims), repeat=4):
+        value = _raise_pair(tensor_llll, ginv, indices, dims)
+        if value != 0:
+            components[indices] = value
+    return _pair_exchange_trace(components)
+
+
 class WeylSquared(_ScalarInvariant):
     """
-    ``WeylSquared.from_weyl`` contracts an existing ``WeylTensor`` directly and is
-    mainly useful as a cross-check of this identity; it is never called in the actual
-    computation of the Weyl squared invariant, as having the Kretschmann, Ricci-squared
-    and Ricci scalar available is more effective.
-
     Class for defining the Weyl-squared invariant :math:`C_{abcd}C^{abcd}`
 
     Requires a space-time of dimension 3 or more.
@@ -428,22 +459,7 @@ class WeylSquared(_ScalarInvariant):
             raise ValueError("Parent Metric not found, can't raise indices")
         if weyl.config != "llll":
             weyl = weyl.change_config(newconfig="llll", metric=parent_metric)
-        dims, ginv, c_ll = weyl.dims, _inverse_metric(parent_metric), weyl.tensor()
-        # C^{ab}_{cd} = g^{ae} g^{bf} C_{efcd}
-        c_uull = {}
-        for a, b, c, d in product(range(dims), repeat=4):
-            value = sum(
-                ginv[a, e] * ginv[b, f] * c_ll[e, f, c, d]
-                for e in range(dims)
-                for f in range(dims)
-            )
-            if value != 0:
-                c_uull[(a, b, c, d)] = value
-        total = sum(
-            value * c_uull[(c, d, a, b)]
-            for (a, b, c, d), value in c_uull.items()
-            if (c, d, a, b) in c_uull
-        )
+        total = _squared_norm(weyl.tensor(), _inverse_metric(parent_metric), weyl.dims)
         return cls(simplify(total), weyl.syms, parent_metric=parent_metric)
 
 
