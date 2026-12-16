@@ -9,19 +9,19 @@ Class                   Invariant
 ``EulerDensity``        :math:`E = K - 4R_{ab}R^{ab} + R^2`
 ======================  =====================================================
 
-For the curvarure invariants we never explicitly build the Weyl tensor. 
+For the curvarure invariants we never explicitly build the Weyl tensor.
 In :math:`D` dimensions, it holds that
 
 .. math::
     C_{abcd}C^{abcd} = K - \frac{4}{D-2} R_{ab}R^{ab}
                        + \frac{2}{(D-1)(D-2)} R^2 ,
 
-which helps speed up the computation. See e.g. Zhao and Modesto (2023) for 
+which helps speed up the computation. See e.g. Zhao and Modesto (2023) for
 a complete derivation.
 
-Each class computes only what it actually needs. :class:`CurvatureInvariants` 
+Each class computes only what it actually needs. :class:`CurvatureInvariants`
 drives all computations: the Riemann tensor, the Ricci tensor and the raw
-contractions are built first and cached, so asking for several invariants 
+contractions are built first and cached, so asking for several invariants
 of one metric shares the work.
 """
 
@@ -61,10 +61,10 @@ def _kretschmann(riemann_ulll, ginv, dims):
     Unsimplified Kretschmann scalar from :math:`R^a{}_{bcd}`.
 
     We choose to evaluate the Kretschmann scalar through the bivector form
-    :math:`K = 4\,\mathrm{tr}(M^2)`, where :math:`M^{A}{}_{B} = R^{ab}{}_{cd}` 
-    and :math:`A=(a<b)`, :math:`B=(c<d)`. This uses the antisymmetry of the 
-    Riemann tensor in each index pair and needs far fewer products than the 
-    full contraction over four indices (the equality is also checked in the 
+    :math:`K = 4\,\mathrm{tr}(M^2)`, where :math:`M^{A}{}_{B} = R^{ab}{}_{cd}`
+    and :math:`A=(a<b)`, :math:`B=(c<d)`. This uses the antisymmetry of the
+    Riemann tensor in each index pair and needs far fewer products than the
+    full contraction over four indices (the equality is also checked in the
     unit tests).
     """
     pairs = list(combinations(range(dims), 2))
@@ -92,7 +92,7 @@ class CurvatureInvariants:
     Provideds a cached evaluation of the curvature invariants.
 
     Intermediate results (Riemann tensor, Ricci tensor, raw contractions) are
-    computed first and reused, so requesting several invariants of the same 
+    computed first and reused, so requesting several invariants of the same
     metric does not repeat work.
 
     Attributes
@@ -385,7 +385,7 @@ class WeylSquared(_ScalarInvariant):
     """
     ``WeylSquared.from_weyl`` contracts an existing ``WeylTensor`` directly and is
     mainly useful as a cross-check of this identity; it is never called in the actual
-    computation of the Weyl squared invariant, as having the Kretschmann, Ricci-squared 
+    computation of the Weyl squared invariant, as having the Kretschmann, Ricci-squared
     and Ricci scalar available is more effective.
 
     Class for defining the Weyl-squared invariant :math:`C_{abcd}C^{abcd}`
