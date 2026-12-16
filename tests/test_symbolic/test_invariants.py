@@ -261,8 +261,14 @@ def test_kretschmann_matches_full_contraction():
 
 def test_weyl_squared_matches_direct_contraction():
     metric = ReissnerNordstorm(c=1, G=1, eps_0=1 / (4 * pi), sch=2 * M, Q=Q)
-    direct = WeylSquared.from_weyl(WeylTensor.from_metric(metric))
+    weyl = WeylTensor.from_metric(metric)
+    direct = WeylSquared.from_weyl(weyl)
     assert_equal(direct.expr, WeylSquared.from_metric(metric).expr)
+    raised = weyl.change_config("ulll", metric=metric)
+    assert_equal(WeylSquared.from_weyl(raised).expr, direct.expr)
+    without_metric = WeylTensor(raised.tensor(), raised.syms, config=raised.config)
+    with pytest.raises(ValueError, match="Parent Metric not found"):
+        WeylSquared.from_weyl(without_metric)
 
 
 def test_two_sphere():
