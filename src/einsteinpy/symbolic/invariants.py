@@ -245,8 +245,8 @@ class _ScalarInvariant(BaseRelativityTensor):
     :class:`CurvatureInvariants` attribute they read.
     """
 
-    _name = "ScalarInvariant"
-    _key = None
+    _name: str = "ScalarInvariant"
+    _key: str | None = None
 
     def __init__(self, arr, syms, parent_metric=None):
         """
