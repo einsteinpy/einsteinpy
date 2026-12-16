@@ -95,20 +95,15 @@ class CurvatureInvariants:
     computed first and reused, so requesting several invariants of the same
     metric does not repeat work.
 
+    The invariants are exposed through the properties ``kretschmann``,
+    ``ricci_squared``, ``weyl_squared``, and ``euler_density``.
+
     Attributes
     ----------
     metric : ~einsteinpy.symbolic.metric.MetricTensor
         Metric the invariants refer to.
     dims : int
         Dimension of the space-time.
-    kretschmann : ~sympy.core.expr.Expr
-        :math:`R_{abcd}R^{abcd}`.
-    ricci_squared : ~sympy.core.expr.Expr
-        :math:`R_{ab}R^{ab}`.
-    weyl_squared : ~sympy.core.expr.Expr
-        :math:`C_{abcd}C^{abcd}`. Requires ``dims >= 3``.
-    euler_density : ~sympy.core.expr.Expr
-        :math:`K - 4R_{ab}R^{ab} + R^2`.
     """
 
     def __init__(self, metric=None, riemann=None, ricci=None, simplify=True):
