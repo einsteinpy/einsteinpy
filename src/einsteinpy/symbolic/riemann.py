@@ -74,7 +74,7 @@ class RiemannCurvatureTensor(BaseRelativityTensor):
         """
         if not chris.config == "ull":
             chris = chris.change_config(newconfig="ull", metric=parent_metric)
-        arr, syms = chris.tensor(), chris.symbols()
+        arr, syms = chris.array(), chris.symbols()
         dims = len(syms)
         riemann_list = (np.zeros(shape=(dims, dims, dims, dims), dtype=int)).tolist()
         for i in range(dims**4):

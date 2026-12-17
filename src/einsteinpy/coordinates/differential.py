@@ -539,7 +539,7 @@ class BoyerLindquistDifferential(BoyerLindquistConversion):
         g = args[0]
         if self.system != g.coords.system:
             raise CoordinateError(
-                "Metric object has been instantiated with a coordinate system, ( {g.coords.system} )"
+                f"Metric object has been instantiated with a coordinate system, ( {g.coords.system} )"
                 " other than Boyer-Lindquist Coordinates."
             )
 
