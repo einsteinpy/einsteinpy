@@ -2,6 +2,13 @@ from .christoffel import ChristoffelSymbols
 from .constants import SymbolicConstant, get_constant
 from .einstein import EinsteinTensor
 from .helpers import TransformationMatrix, simplify_sympy_array
+from .invariants import (
+    CurvatureInvariants,
+    EulerDensity,
+    KretschmannScalar,
+    RicciSquared,
+    WeylSquared,
+)
 from .metric import MetricTensor
 from .predefined.alcubierre_warp import AlcubierreWarp
 from .predefined.barriola_vilenkin import BarriolaVilekin
@@ -42,6 +49,11 @@ __all__ = [
     "simplify_sympy_array",
     "MetricTensor",
     "RicciScalar",
+    "KretschmannScalar",
+    "RicciSquared",
+    "WeylSquared",
+    "EulerDensity",
+    "CurvatureInvariants",
     "RicciTensor",
     "RiemannCurvatureTensor",
     "SchoutenTensor",
