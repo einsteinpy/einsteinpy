@@ -42,7 +42,7 @@ class MetricTensor(BaseRelativityTensor):
         if not len(config) == self._order:
             raise ValueError("config should be of length {}".format(self._order))
 
-    def change_config(self, newconfig="uu"):
+    def change_config(self, newconfig="uu"):  # type: ignore[override]
         """
         Changes the index configuration(contravariant/covariant)
 
