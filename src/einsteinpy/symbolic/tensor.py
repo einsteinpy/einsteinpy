@@ -469,3 +469,44 @@ class BaseRelativityTensor(Tensor):
             functions=self.functions,
             name=_change_name(self.name, context="__lt"),
         )
+
+    def change_config(self, newconfig=None, metric=None):
+        """
+        Changes the index configuration(contravariant/covariant)
+
+        Parameters
+        ----------
+        newconfig : str or None
+            Specify the new configuration. Defaults to the current configuration
+            if ``None``.
+        metric : ~einsteinpy.symbolic.metric.MetricTensor or None
+            Parent metric tensor for changing indices.
+            Already assumes the value of the metric tensor from which it was initialized if passed with None.
+            Compulsory if somehow does not have a parent metric. Defaults to None.
+
+        Returns
+        -------
+        ~einsteinpy.symbolic.tensor.BaseRelativityTensor
+            New tensor with new configuration.
+
+        Raises
+        ------
+        Exception
+            Raised when a parent metric could not be found.
+
+        """
+        if newconfig is None:
+            newconfig = self.config
+        if metric is None:
+            metric = self._parent_metric
+        if metric is None:
+            raise Exception("Parent Metric not found, can't do configuration change")
+        new_tensor = _change_config(self, metric, newconfig)
+        new_obj = BaseRelativityTensor(
+            new_tensor,
+            self.syms,
+            config=newconfig,
+            parent_metric=metric,
+            name=_change_name(self.name, context="__" + newconfig),
+        )
+        return new_obj
