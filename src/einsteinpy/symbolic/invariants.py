@@ -66,28 +66,6 @@ def _inverse_metric(metric):
     return metric.lower_config().inv().tensor()
 
 
-#def _kretschmann(riemann_ulll, ginv, dims):
-    """
-    Unsimplified Kretschmann scalar from :math:`R^a{}_{bcd}`.
-
-    We choose to evaluate the Kretschmann scalar through the bivector form
-    :math:`K = 4 \\mathrm{tr}(M^2)`, where :math:`M^{A}{}_{B} = R^{ab}{}_{cd}`
-    and :math:`A=(a<b)`, :math:`B=(c<d)`. This uses the antisymmetry of the
-    Riemann tensor in each index pair and needs far fewer products than the
-    full contraction over four indices (the equality is also checked in the
-    unit tests).
-    """
-    pairs = list(combinations(range(dims), 2))
-    mat = [
-        [
-            sum(ginv[b, e] * riemann_ulll[a, e, c, d] for e in range(dims))
-            for (c, d) in pairs
-        ]
-        for (a, b) in pairs
-    ]
-    size = len(pairs)
-    return 4 * sum(mat[i][j] * mat[j][i] for i in range(size) for j in range(size))
-
 def _kretschmann(riemann_ulll, ginv, dims):
     """
     Kretschmann scalar from :math:`R^a{}_{bcd}`, not simplified as a whole.
