@@ -1,6 +1,7 @@
 r"""
 Scalar curvature invariants for provided metrics. Included are:
 
+======================  =====================================================
 Class                   Invariant
 ======================  =====================================================
 ``KretschmannScalar``   :math:`K = R_{abcd}R^{abcd}`
@@ -9,7 +10,7 @@ Class                   Invariant
 ``EulerDensity``        :math:`E = K - 4R_{ab}R^{ab} + R^2`
 ======================  =====================================================
 
-For the curvarure invariants we never explicitly build the Weyl tensor.
+For the curvature invariants we never explicitly build the Weyl tensor.
 In :math:`D` dimensions, it holds that
 
 .. math::
@@ -23,6 +24,15 @@ Each class computes only what it actually needs. :class:`CurvatureInvariants`
 drives all computations: the Riemann tensor, the Ricci tensor and the raw
 contractions are built first and cached, so asking for several invariants
 of one metric shares the work.
+
+The predefined metrics use coordinates with components divided by
+:math:`c^2`, where applicable. As a result, curvature components and all
+four invariants (Kretschmann, Ricci-squared, Weyl-squared, and Euler
+density) carry the corresponding :math:`c^4` scaling by default. For
+example, the Schwarzschild Kretschmann scalar is
+:math:`12 r_s^2 c^4/r^6`, rather than the textbook
+:math:`12 r_s^2/r^6`. Set or supply :math:`c=1` to obtain the
+textbook normalization.
 """
 
 from functools import cached_property
@@ -56,12 +66,12 @@ def _inverse_metric(metric):
     return metric.lower_config().inv().tensor()
 
 
-def _kretschmann(riemann_ulll, ginv, dims):
+#def _kretschmann(riemann_ulll, ginv, dims):
     """
     Unsimplified Kretschmann scalar from :math:`R^a{}_{bcd}`.
 
     We choose to evaluate the Kretschmann scalar through the bivector form
-    :math:`K = 4 mathrm{tr}(M^2)`, where :math:`M^{A}{}_{B} = R^{ab}{}_{cd}`
+    :math:`K = 4 \\mathrm{tr}(M^2)`, where :math:`M^{A}{}_{B} = R^{ab}{}_{cd}`
     and :math:`A=(a<b)`, :math:`B=(c<d)`. This uses the antisymmetry of the
     Riemann tensor in each index pair and needs far fewer products than the
     full contraction over four indices (the equality is also checked in the
@@ -71,6 +81,31 @@ def _kretschmann(riemann_ulll, ginv, dims):
     mat = [
         [
             sum(ginv[b, e] * riemann_ulll[a, e, c, d] for e in range(dims))
+            for (c, d) in pairs
+        ]
+        for (a, b) in pairs
+    ]
+    size = len(pairs)
+    return 4 * sum(mat[i][j] * mat[j][i] for i in range(size) for j in range(size))
+
+def _kretschmann(riemann_ulll, ginv, dims):
+    """
+    Kretschmann scalar from :math:`R^a{}_{bcd}`, not simplified as a whole.
+
+    We choose to evaluate the Kretschmann scalar through the bivector form
+    :math:`K = 4 \\mathrm{tr}(M^2)`, where :math:`M^{A}{}_{B} = R^{ab}{}_{cd}`
+    and :math:`A=(a<b)`, :math:`B=(c<d)`. This uses the antisymmetry of the
+    Riemann tensor in each index pair and needs far fewer products than the
+    full contraction over four indices (the equality is also checked in the
+    unit tests). Each entry of :math:`M` is factored before the products are
+    formed, which keeps the intermediate expressions compact.
+    """
+    pairs = list(combinations(range(dims), 2))
+    mat = [
+        [
+            sympy.factor(
+                sum(ginv[b, e] * riemann_ulll[a, e, c, d] for e in range(dims))
+            )
             for (c, d) in pairs
         ]
         for (a, b) in pairs
@@ -89,7 +124,7 @@ def _mixed_ricci(ricci_ll, ginv, dims):
 
 class CurvatureInvariants:
     """
-    Provideds a cached evaluation of the curvature invariants.
+    Provides a cached evaluation of the curvature invariants.
 
     Intermediate results (Riemann tensor, Ricci tensor, raw contractions) are
     computed first and reused, so requesting several invariants of the same
@@ -124,6 +159,9 @@ class CurvatureInvariants:
             ``True`` applies ``sympy.simplify`` to each result, ``False`` skips
             simplification and a callable (e.g. ``sympy.cancel``) is applied
             instead. Defaults to ``True``.
+            This option only affects the final invariant expressions. The
+            Riemann and Ricci tensors are still simplified when they are built,
+            so ``False`` does not avoid that simplification cost.
 
         Raises
         ------
@@ -216,6 +254,8 @@ class CurvatureInvariants:
         dims = self.dims
         if dims < 3:
             raise ValueError("Dimension of the space/space-time should be 3 or more")
+        if dims == 3:
+            return sympy.S.Zero
         return self._simplify(
             self._kretschmann_raw
             - Rational(4, dims - 2) * self._ricci_squared_raw
