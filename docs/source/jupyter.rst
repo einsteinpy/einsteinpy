@@ -24,6 +24,7 @@ Symbolic computations
    /examples/Ricci Tensor and Scalar Curvature symbolic calculation.ipynb
    /examples/Symbolically Understanding Christoffel Symbol and Riemann Curvature Tensor using EinsteinPy.ipynb
    /examples/Weyl Tensor symbolic calculation.ipynb
+   /examples/Calculating a curvature invariant.ipynb
 
 These notebooks demonstrate the features of the symbolic module in EinsteinPy. 
 You can use this module to access several pre-defined metrics or define custom ones, 
