@@ -169,3 +169,31 @@ def test_interactive_geod_plot_raises_error(dummy_geod):
 
     except ValueError:
         assert True
+
+
+def test_interactive_geod_plot_ergosphere_shape(dummy_geod):
+    a = dummy_geod.metric_params[0]
+
+    igpl = InteractiveGeodesicPlotter()
+    igpl.plot(dummy_geod)
+
+    ergosphere = igpl.fig.data[1]
+    X, Y, Z = (np.asarray(c) for c in (ergosphere.x, ergosphere.y, ergosphere.z))
+    r = np.sqrt(X ** 2 + Y ** 2 + Z ** 2)
+
+    # g_tt = 0 on the ergosphere
+    assert np.allclose(r ** 2 - 2 * r + (a * Z / r) ** 2, 0., atol=1e-12)
+
+
+@pytest.mark.parametrize("coordinates", [(1, 2), (1, 3), (3, 2)])
+def test_interactive_geod_plot2D_ergosphere_shape(dummy_geod, coordinates):
+    a = dummy_geod.metric_params[0]
+
+    igpl = InteractiveGeodesicPlotter()
+    igpl.plot2D(dummy_geod, coordinates=coordinates)
+
+    xy = np.array([igpl.fig.data[1].x, igpl.fig.data[1].y])
+    r = np.hypot(*xy)
+    z = xy[coordinates.index(3)] if 3 in coordinates else 0.
+
+    assert np.allclose(r ** 2 - 2 * r + (a * z / r) ** 2, 0., atol=1e-12)

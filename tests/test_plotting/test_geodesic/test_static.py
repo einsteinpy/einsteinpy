@@ -232,3 +232,31 @@ def test_static_geod_plot_raises_error(dummy_geod):
 
     except ValueError:
         assert True
+
+
+def test_static_geod_plot_ergosphere_shape(dummy_geod):
+    a = dummy_geod.metric_params[0]
+
+    sgpl = StaticGeodesicPlotter()
+    with mock.patch("mpl_toolkits.mplot3d.axes3d.Axes3D.plot_surface") as mock_surface:
+        sgpl.plot(dummy_geod)
+
+    X, Y, Z = mock_surface.call_args_list[1][0]
+    r = np.sqrt(X ** 2 + Y ** 2 + Z ** 2)
+
+    # g_tt = 0 on the ergosphere
+    assert np.allclose(r ** 2 - 2 * r + (a * Z / r) ** 2, 0., atol=1e-12)
+
+
+@pytest.mark.parametrize("coordinates", [(1, 2), (1, 3), (3, 2)])
+def test_static_geod_plot2D_ergosphere_shape(dummy_geod, coordinates):
+    a = dummy_geod.metric_params[0]
+
+    sgpl = StaticGeodesicPlotter()
+    sgpl.plot2D(dummy_geod, coordinates=coordinates)
+
+    xy = sgpl.ax.patches[1].get_xy().T
+    r = np.hypot(*xy)
+    z = xy[coordinates.index(3)] if 3 in coordinates else 0.
+
+    assert np.allclose(r ** 2 - 2 * r + (a * z / r) ** 2, 0., atol=1e-12)
