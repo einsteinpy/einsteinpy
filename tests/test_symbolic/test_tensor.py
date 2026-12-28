@@ -283,3 +283,55 @@ def test_lambdify_with_args():
     assert_allclose(arr, cmp_arr, rtol=0.0, atol=1e-7)
     for e1, e2 in zip(args, (y, x)):
         assert simplify(e1 - e2) == 0
+
+
+def test_BaseRelativityTensor_change_config():
+    sch = schwarzschild_metric()
+    # Raising both indices of g_{mu nu} yields g^{mu nu} (its inverse)
+    t_ll = BaseRelativityTensor(sch.tensor(), sch.syms, config="ll", parent_metric=sch)
+    t_ul = t_ll.change_config("ul")
+    assert isinstance(t_ul, BaseRelativityTensor)
+    assert t_ul.config == "ul"
+    assert t_ul.parent_metric is sch
+    # Mixed metric tensor is the identity delta^mu_nu
+    assert simplify(t_ul.tensor() - Array(np.eye(4, dtype=int))) == Array(
+        np.zeros((4, 4), dtype=int)
+    )
+
+    t_uu = t_ll.change_config("uu")
+    assert t_uu.config == "uu"
+    assert simplify(t_uu.tensor() - sch.inv().tensor()) == Array(
+        np.zeros((4, 4), dtype=int)
+    )
+
+    # Round-trip back to original configuration
+    t_ll_back = t_uu.change_config("ll")
+    assert t_ll_back.config == "ll"
+    assert simplify(t_ll_back.tensor() - t_ll.tensor()) == Array(
+        np.zeros((4, 4), dtype=int)
+    )
+
+    # Default newconfig=None keeps the current configuration
+    t_same = t_ll.change_config()
+    assert t_same.config == "ll"
+    assert simplify(t_same.tensor() - t_ll.tensor()) == Array(
+        np.zeros((4, 4), dtype=int)
+    )
+
+
+def test_BaseRelativityTensor_change_config_explicit_metric_and_errors():
+    sch = schwarzschild_metric()
+    t_no_metric = BaseRelativityTensor(sch.tensor(), sch.syms, config="ll")
+
+    with pytest.raises(Exception, match="Parent Metric not found"):
+        t_no_metric.change_config("uu")
+
+    t_uu = t_no_metric.change_config("uu", metric=sch)
+    assert t_uu.config == "uu"
+    assert t_uu.parent_metric is sch
+    assert simplify(t_uu.tensor() - sch.inv().tensor()) == Array(
+        np.zeros((4, 4), dtype=int)
+    )
+
+    with pytest.raises(ValueError):
+        t_uu.change_config("uuu")
