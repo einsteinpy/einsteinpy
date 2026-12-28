@@ -65,7 +65,8 @@ class InteractiveGeodesicPlotter:
 
         # Outer Ergosphere
         if self.draw_ergosphere:
-            rE_outer = 1 + np.sqrt(1 - (a * np.cos(THETA) ** 2))
+            # PHI is the polar angle here
+            rE_outer = 1 + np.sqrt(1 - (a * np.cos(PHI)) ** 2)
 
             XE = rE_outer * np.sin(PHI) * np.sin(THETA)
             YE = rE_outer * np.sin(PHI) * np.cos(THETA)
@@ -84,7 +85,7 @@ class InteractiveGeodesicPlotter:
                 )
             )
 
-    def _draw_bh_2D(self, a, figsize=(6, 6)):
+    def _draw_bh_2D(self, a, figsize=(6, 6), coordinates=(1, 2)):
         """
         Plots the Black Hole in 2D
 
@@ -96,6 +97,10 @@ class InteractiveGeodesicPlotter:
         figsize : tuple, optional
             2-Tuple of Figure Size in inches
             Defaults to ``(6, 6)``
+        coordinates : tuple, optional
+            2-Tuple, containing labels for coordinates to plot
+            Labels for ``X1, X2, X3`` are ``(1, 2, 3)``
+            Defaults to ``(1, 2)`` (X, Y)
 
         """
         theta = np.linspace(0, 2 * np.pi, 50)
@@ -120,7 +125,14 @@ class InteractiveGeodesicPlotter:
 
         # Outer Ergosphere
         if self.draw_ergosphere:
-            rE_outer = 1 + np.sqrt(1 - (a * np.cos(theta) ** 2))
+            # Direction along the spin axis (X3), which is 0 in the equatorial plane
+            cos_polar = np.zeros_like(theta)
+            if coordinates[0] == 3:
+                cos_polar = np.sin(theta)
+            elif coordinates[1] == 3:
+                cos_polar = np.cos(theta)
+
+            rE_outer = 1 + np.sqrt(1 - (a * cos_polar) ** 2)
 
             XE = rE_outer * np.sin(theta)
             YE = rE_outer * np.cos(theta)
@@ -248,7 +260,7 @@ class InteractiveGeodesicPlotter:
 
         """
         a = geodesic.metric_params[0]
-        self._draw_bh_2D(a, figsize)
+        self._draw_bh_2D(a, figsize, coordinates)
 
         traj = geodesic.trajectory[1]
         A = coordinates[0]
