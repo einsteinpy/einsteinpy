@@ -143,3 +143,36 @@ def test_higher_order_traits(order):
 
     assert_allclose(geod.trajectory[1][:, -1], L, atol=1e-4, rtol=1e-4)
     assert_allclose(geod.trajectory[1][:, 2], theta, atol=1e-6, rtol=1e-6)
+
+
+@pytest.mark.parametrize("order", [4, 6, 8])
+def test_yoshida_substeps_satisfy_order_conditions(order):
+    """
+    Records the step sizes of the second order substeps. The triple jump of
+    order ``2k`` cancels the error terms of order ``h**3`` up to ``h**(2k - 1)``,
+    so the substeps must add up to ``delta`` and the sums of their odd powers
+    from 3 to ``order - 1`` must vanish.
+
+    """
+    geodint = GeodesicIntegrator(
+        metric=_kerr,
+        metric_params=(0.9,),
+        q0=[2.15, np.pi / 2, 0.],
+        p0=[0., 0., 1.5],
+        order=order,
+        suppress_warnings=True,
+    )
+    steps = list()
+
+    def record(q1, p1, q2, p2, delta):
+        steps.append(delta)
+        return q1, p1, q2, p2
+
+    geodint._ord_2 = record
+    getattr(geodint, f"_ord_{order}")(None, None, None, None, 1.0)
+
+    h = np.array(steps)
+    assert len(h) == 3 ** ((order - 2) // 2)
+    assert_allclose(h.sum(), 1.0, rtol=1e-12)
+    for power in range(3, order, 2):
+        assert_allclose((h ** power).sum(), 0.0, atol=1e-10)
