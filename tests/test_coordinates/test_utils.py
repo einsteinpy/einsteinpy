@@ -8,7 +8,7 @@ import pytest
 from numpy.testing import assert_allclose
 
 from einsteinpy.coordinates import BoyerLindquistDifferential, SphericalDifferential
-from einsteinpy.coordinates.utils import lorentz_factor, v0
+from einsteinpy.coordinates.utils import bl_to_cartesian, cartesian_to_bl, lorentz_factor, v0
 from einsteinpy.metric import Schwarzschild, Kerr, KerrNewman
 
 from einsteinpy import constant
@@ -172,3 +172,15 @@ def test_compare_vt_schwarzschild_kerr_kerrnewman(sph2, bl2):
     assert_allclose(v_vec_ms, v_vec_mk0, rtol=1e-8)
     assert_allclose(v_vec_mk, v_vec_mkn, rtol=1e-8)
     assert_allclose(v_vec_mkn0, v_vec_ms, rtol=1e-8)
+
+
+@pytest.mark.parametrize("x", [0.0, 1e-170, 1e-3, 1.5])
+def test_cartesian_to_bl_velocity_round_trip(x):
+    # Points on or near the plane x = 0 used to divide by x**2
+    alpha = 0.6
+    pos, vel = (0.0, x, 2.0, 1.0), (0.3, -0.2, 0.1)
+    out = cartesian_to_bl(*pos, alpha, *vel)
+    assert np.all(np.isfinite(out))
+    back = bl_to_cartesian(*out[:4], alpha, *out[4:])
+    assert_allclose(back[1:4], pos[1:], rtol=1e-10, atol=1e-12)
+    assert_allclose(back[4:], vel, rtol=1e-10, atol=1e-12)

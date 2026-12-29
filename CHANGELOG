@@ -18,6 +18,7 @@ CHANGES
 - [#726]: The Boyer-Lindquist CoordinateError names the coordinate system, and StressEnergyMomentumTensor.change_config returns a StressEnergyMomentumTensor
 - [#727]: Added ``array()`` to ``Tensor`` / ``BaseRelativityTensor`` and deprecated ``ChristoffelSymbols.tensor()`` (to be removed in 0.6.0)
 - [#724]: Fixed five edge cases in DualNumber and _jacobian_g: the derivative at 0/0, overflow in division, x ** 0 at zero, equality with other types and the Jacobian diagonal
+- [#723]: Fixed a ZeroDivisionError in the Boyer-Lindquist velocity conversion on the plane x = 0
 
 0.5.0 - 2026-10-21
 -----
