@@ -1,3 +1,5 @@
+import numpy as np
+import pytest
 from astropy import units as u
 from numpy.testing import assert_allclose
 
@@ -9,7 +11,7 @@ def test_gradient():
     r = 1200
     obj = SchwarzschildEmbedding(M)
     grad = obj.gradient(r)
-    grad_test_value = 13.7267
+    grad_test_value = 0.389480
     assert_allclose(grad_test_value, grad, 1e-4)
 
 
@@ -42,15 +44,15 @@ def test_get_values():
     ]
     y_axis_test_value = [
         0,
-        0.000996913602540167,
-        0.001987250685704889,
-        0.002971124505173177,
-        0.003948645664953687,
-        0.004919922187844408,
-        0.005885059584344937,
-        0.006844160919989087,
-        0.00779732688107651,
-        0.008744655838791766,
+        0.0017896025089197108,
+        0.003567379655504122,
+        0.00533350646711002,
+        0.007088154498623629,
+        0.008831491899529961,
+        0.010563683481212047,
+        0.012284890784256125,
+        0.013995272145568264,
+        0.0156949827651345,
     ]
     assert_allclose(x_axis_test_value, x_axis, 1e-4)
     assert_allclose(y_axis_test_value, y_axis, 1e-4)
@@ -87,7 +89,21 @@ def test_get_values_surface():
         0.03301857293685553,
         0.03302710527234805,
     ]
-    Z_test_value = 0.000996913602540167
+    Z_test_value = 0.0017896025089197108
     assert_allclose(X_test_value, X, 1e-4)
     assert_allclose(Y_test_value, Y, 1e-4)
     assert_allclose(Z_test_value, Z, 1e-4)
+
+
+@pytest.mark.parametrize("M", [4e24 * u.kg, 5.972e24 * u.g])
+@pytest.mark.parametrize("k", [2.5, 3.5, 6.0, 20.0])
+def test_gradient_gives_an_isometric_embedding(M, k):
+    # The surface (R, z) must carry the radial length of the optical geometry,
+    # so (dR/dr)**2 + (dz/dr)**2 = 1 / f**2 with f = 1 - 2M/r
+    obj = SchwarzschildEmbedding(M)
+    m = obj.M.value
+    r = k * m
+    h = 1e-6 * r
+    dR = (obj.radial_coord(r + h) - obj.radial_coord(r - h)) / (2 * h)
+    f = 1 - 2 * m / r
+    assert_allclose(dR**2 + obj.gradient(r) ** 2, 1 / f**2, rtol=1e-7)
