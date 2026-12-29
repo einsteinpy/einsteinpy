@@ -29,6 +29,7 @@ from einsteinpy.symbolic.predefined import (
     Minkowski,
     MinkowskiCartesian,
     MinkowskiPolar,
+    PPWave,
     ReissnerNordstorm,
     Schwarzschild,
 )
@@ -48,6 +49,7 @@ from einsteinpy.symbolic.predefined import (
         Minkowski(),
         MinkowskiCartesian(),
         MinkowskiPolar(),
+        PPWave(),
         CMetric(),
         Davidson(),
         Godel(),
