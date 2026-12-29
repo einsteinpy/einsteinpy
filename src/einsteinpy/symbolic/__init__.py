@@ -26,6 +26,7 @@ from .predefined.godel import Godel
 from .predefined.janis_newman_winicour import JanisNewmanWinicour
 from .predefined.kerr_newman_desitter import KerrNewmanDeSitter
 from .predefined.minkowski import Minkowski, MinkowskiCartesian, MinkowskiPolar
+from .predefined.pp_wave import PPWave
 from .predefined.vacuum_solutions import (
     Kerr,
     KerrNewman,
@@ -80,6 +81,7 @@ __all__ = [
     "Minkowski",
     "MinkowskiCartesian",
     "MinkowskiPolar",
+    "PPWave",
     "Kerr",
     "KerrNewman",
     "ReissnerNordstorm",

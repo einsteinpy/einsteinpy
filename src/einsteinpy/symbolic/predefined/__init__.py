@@ -12,4 +12,5 @@ from .godel import Godel
 from .janis_newman_winicour import JanisNewmanWinicour
 from .kerr_newman_desitter import KerrNewmanDeSitter
 from .minkowski import Minkowski, MinkowskiCartesian, MinkowskiPolar
+from .pp_wave import PPWave
 from .vacuum_solutions import Kerr, KerrNewman, ReissnerNordstorm, Schwarzschild
