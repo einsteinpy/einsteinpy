@@ -437,3 +437,27 @@ def test_deprecation_warning_for_calculate_trajectory(sph, bl):
 
         assert len(w) == 3  # 3 warnings to be shown
         assert issubclass(w[-1].category, DeprecationWarning)
+
+
+def test_mass_charge_and_spin_are_converted(sph, bl):
+    M_kg = (1 * u.Msun).to_value(u.kg)
+
+    ms = Schwarzschild(coords=sph, M=1 * u.Msun)
+    assert ms.M.unit == u.kg
+    assert_allclose(ms.M.value, M_kg)
+    assert_allclose(ms.sch_rad, 2 * constant.G.value * M_kg / _c ** 2)
+    assert_allclose(
+        Schwarzschild(coords=sph, M=1000 * u.g).sch_rad,
+        Schwarzschild(coords=sph, M=1 * u.kg).sch_rad,
+    )
+
+    mk = Kerr(coords=bl, M=1 * u.Msun, a=50 * u.percent)
+    assert_allclose(mk.a.value, 0.5)
+    assert_allclose(
+        mk.metric_covariant(bl.position()),
+        Kerr(coords=bl, M=M_kg * u.kg, a=0.5 * u.one).metric_covariant(bl.position()),
+    )
+
+    mkn = KerrNewman(coords=bl, M=1 * u.Msun, a=0.5 * u.one, Q=1 * u.mC, q=1 * u.C / u.g)
+    assert_allclose(mkn.Q.value, 1e-3)
+    assert_allclose(mkn.q.value, 1e3)
